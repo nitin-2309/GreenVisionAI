@@ -1,5 +1,8 @@
-# 🌱 GreenVision AI
+# 🌱 GreenVision AI — v1.0
 ### AI-Powered Environmental Monitoring & Smart Waste Management Platform
+
+**Version:** 1.0.0  
+**Status:** Initial Release
 
 GreenVision AI is an intelligent environmental monitoring platform designed to make waste reporting, tracking, and cleanup management more efficient through Artificial Intelligence.
 
@@ -66,7 +69,7 @@ Our mission is to build cleaner, greener, and more sustainable communities throu
 | Frontend | React.js, JavaScript, Tailwind CSS |
 | Backend | Node.js, Express.js |
 | Database | MongoDB, Mongoose |
-| AI Integration | Python, Google Gemini API |
+| AI Integration | Google Gemini API |
 | Image Storage | Cloudinary |
 | Authentication | JWT, Google Authentication, OTP |
 | Maps | Leaflet.js |
@@ -90,11 +93,8 @@ Our mission is to build cleaner, greener, and more sustainable communities throu
               |             |             |
               v             v             v
           MongoDB       Cloudinary    Authentication
-              |             |
-              |             v
-              |       Image Storage
-              |
-              v
-         Python AI Engine
-              |
+                            |
+                            v
+                      Image Storage
+
              
