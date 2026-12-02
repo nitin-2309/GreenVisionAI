@@ -47,7 +47,11 @@ export default function TaskModal({report, onClose, onCreated, onCreate, loading
         try {
             setSubmitting(true);
             setError("");
-            await onCreate(taskData);
+            const response = await onCreate(taskData);
+
+            if (!response?.success) {
+                throw new Error(response?.message || "Cleanup task creation failed.");
+            }
             await onCreated();
         } catch (err) {
             console.error("Task creation failed:", err);

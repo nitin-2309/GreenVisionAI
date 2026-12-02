@@ -10,16 +10,19 @@ export default function ReportModal({report, onClose, onTask, onApprove, onRejec
     const [escalating, setEscalating] = useState(false);
     const [escalationMessage, setEscalationMessage] = useState("");
 
+    const [rejecting, setRejecting] = useState(false);
+    const [rejectionReason, setRejectionReason] = useState("");
+    const [rejectionMessage, setRejectionMessage] = useState("");
+
     const handleEscalate = async () => {
         if (!report?._id || escalating) return;
 
         setEscalating(true);
         setEscalationMessage("");
 
-        let statusUpdated = false;
-
         try {
             const token = localStorage.getItem("token");
+
             await axios.post(
                 `http://localhost:5001/reports/${report._id}/escalate-email`,
                 {},
@@ -29,6 +32,7 @@ export default function ReportModal({report, onClose, onTask, onApprove, onRejec
                     },
                 }
             );
+
             await axios.patch(
                 `http://localhost:5001/volunteer/reports/${report._id}/status`,
                 {
@@ -49,15 +53,44 @@ export default function ReportModal({report, onClose, onTask, onApprove, onRejec
         } catch (error) {
             console.error("Escalation error:", error.response?.data || error.message);
 
-            if (statusUpdated) {
-                setEscalationMessage(
-                    "Report status was updated to Escalated, but the email could not be sent. Please retry the notification."
-                );
-            } else {
-                setEscalationMessage(error.response?.data?.message || "Failed to escalate report.");
-            }
+            setEscalationMessage(error.response?.data?.message || "Failed to escalate report.");
         } finally {
             setEscalating(false);
+        }
+    };
+
+    const handleReject = async () => {
+        if (!report?._id || !rejectionReason.trim() || rejecting) return;
+
+        setRejecting(true);
+        setRejectionMessage("");
+
+        try {
+            const token = localStorage.getItem("token");
+
+            const response = await axios.patch(
+                `http://localhost:5001/government/report/${report._id}/reject`,
+                {
+                    reason: rejectionReason.trim(),
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            setRejectionMessage(response.data?.message || "Report rejected successfully.");
+
+            if (onReject) {
+                onReject(report._id);
+            }
+        } catch (error) {
+            console.error("Report rejection error:", error.response?.data || error.message);
+
+            setRejectionMessage(error.response?.data?.message || "Failed to reject report. Please try again.");
+        } finally {
+            setRejecting(false);
         }
     };
 
@@ -218,11 +251,30 @@ export default function ReportModal({report, onClose, onTask, onApprove, onRejec
                             </div>
                         )}
 
+                        {/* Rejection Reason */}
+                        <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50/40 p-4">
+                            <label className="mb-2 block text-sm font-bold text-rose-800">Rejection reason</label>
+
+                            <textarea
+                                value={rejectionReason}
+                                onChange={(e) => setRejectionReason(e.target.value)}
+                                placeholder="Explain why this report is being rejected..."
+                                rows={3}
+                                disabled={rejecting}
+                                className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none focus:border-rose-400 disabled:opacity-60"
+                            />
+
+                            {rejectionMessage && (
+                                <p className="mt-2 text-xs font-medium text-rose-700">{rejectionMessage}</p>
+                            )}
+                        </div>
+
                         {/* Action Buttons */}
                         <div className="mt-5 flex flex-wrap gap-2">
                             <button
-                                onClick={() => onApprove(report._id)}
-                                className="inline-flex items-center gap-2 rounded-xl bg-[#087f5b] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#056b4d]"
+                                onClick={() => onApprove?.(report._id)}
+                                disabled={rejecting || escalating}
+                                className="inline-flex items-center gap-2 rounded-xl bg-[#087f5b] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#056b4d] disabled:opacity-50"
                             >
                                 <Check size={15} />
                                 Approve report
@@ -230,7 +282,7 @@ export default function ReportModal({report, onClose, onTask, onApprove, onRejec
 
                             <button
                                 onClick={handleEscalate}
-                                disabled={escalating || report?.status === "Escalated"}
+                                disabled={escalating || rejecting || report?.status === "Escalated"}
                                 className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-700 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <AlertTriangle size={15} />
@@ -243,16 +295,20 @@ export default function ReportModal({report, onClose, onTask, onApprove, onRejec
                             </button>
 
                             <button
-                                onClick={() => onReject(report._id)}
-                                className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                                onClick={handleReject}
+                                disabled={
+                                    rejecting || escalating || !rejectionReason.trim() || report?.status === "Rejected"
+                                }
+                                className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <X size={15} />
-                                Reject
+                                {rejecting ? "Rejecting..." : "Reject report"}
                             </button>
 
                             <button
                                 onClick={onTask}
-                                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                                disabled={rejecting || escalating}
+                                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                             >
                                 <ClipboardCheck size={15} />
                                 Create cleanup task

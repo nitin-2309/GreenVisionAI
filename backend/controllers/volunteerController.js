@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 const User = require("../models/User.js");
+const sendEmail = require("../utils/sendEmail");
+const volunteerWelcomeTemplate = require("../templates/volunteerWelcomeTemplate");
 
 // Create an embedded volunteer profile for the logged-in user.
 // This should be called when the user accepts their first cleanup task.
@@ -43,7 +45,17 @@ const createVolunteer = async (req, res) => {
         };
 
         await user.save();
+        try {
+            const {subject, html} = volunteerWelcomeTemplate({
+                name: user.name,
+                email: user.email,
+                dashboardUrl: `${process.env.FRONTEND_URL}/volunteer`,
+            });
 
+            await sendEmail(user.email, subject, html);
+        } catch (emailError) {
+            console.error("Volunteer welcome email failed:", emailError.message);
+        }
         return res.status(201).json({
             success: true,
             message: "Volunteer profile created successfully.",

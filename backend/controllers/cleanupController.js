@@ -3,6 +3,11 @@ const cloudinary = require("../utils/cloudinary.js");
 
 const Report = require("../models/Report");
 const {analyzeCleanup} = require("../services/VisionService");
+const sendEmail = require("../utils/sendEmail");
+const cleanupTaskAssignedTemplate = require("../templates/cleanupTaskAssignedTemplate");
+const cleanupTaskCompletedTemplate = require("../templates/cleanupTaskCompletedTemplate");
+const cleanupTaskStatusTemplate = require("../templates/cleanupTaskStatusTemplate");
+
 const updateReportStatus = async (req, res) => {
     try {
         const {status} = req.body;
@@ -344,7 +349,25 @@ const acceptCleanupTask = async (req, res) => {
             path: "volunteer",
             select: "name profilePicture",
         });
+        try {
+            const volunteer = await User.findById(req.user.id);
+            const report = await Report.findById(cleanupTask.report);
+            const {subject, html} = cleanupTaskAssignedTemplate({
+                volunteerName: volunteer.name,
+                taskId: cleanupTask._id,
+                taskTitle: report?.description || "Cleanup Task",
+                wasteType: report?.aiAnalysis?.wasteType,
+                location: report?.location?.address,
+                description: cleanupTask.guideline,
+                priority: report?.priority,
+                scheduledDate: cleanupTask.deadline,
+                dashboardUrl: `${process.env.FRONTEND_URL}/volunteer`,
+            });
 
+            await sendEmail(volunteer.email, subject, html);
+        } catch (emailError) {
+            console.error("Cleanup task assignment email failed:", emailError.message);
+        }
         return res.status(200).json({
             success: true,
             message: "Cleanup task accepted successfully",
@@ -546,7 +569,35 @@ const submitCleanupCompletion = async (req, res) => {
         cleanupTask.status = "Completion-Submitted";
 
         await cleanupTask.save();
+        console.log("cleanup taskl submisison is going on");
+        // 17. Send cleanup task status update email to the citizen
+        try {
+            const citizen = await User.findById(report.userId);
 
+            if (citizen?.email) {
+                const {subject, html} = cleanupTaskStatusTemplate({
+                    recipientName: citizen.name,
+                    taskId: cleanupTask._id,
+                    taskTitle: cleanupTask.title || "Cleanup Task",
+                    oldStatus: "In-Progress",
+                    newStatus: "Completion-Submitted",
+                    location: report.location?.address || "Location unavailable",
+                    message:
+                        aiVerification.summary ||
+                        "The volunteer has submitted cleanup completion evidence. The submission is now awaiting review.",
+                    updatedAt: cleanupTask.completion.submittedAt,
+                    dashboardUrl: `${process.env.FRONTEND_URL}/my-reports`,
+                });
+
+                await sendEmail(citizen.email, subject, html);
+
+                console.log("Cleanup task status email sent successfully:", citizen.email);
+            } else {
+                console.log("Citizen email not found. Email notification skipped.");
+            }
+        } catch (emailError) {
+            console.error("Cleanup task status email failed:", emailError.message);
+        }
         // 14. Fetch volunteer
         const volunteer = await User.findById(req.user.id);
 
@@ -749,7 +800,23 @@ const completeCleanupTask = async (req, res) => {
         .populate("report")
         .populate("volunteer", "name email volunteerProfile")
         .populate("completion.reviewedBy", "name email");
+        try {
+            const {subject, html} = cleanupTaskCompletedTemplate({
+                recipientName: updatedTask.volunteer?.name,
+                taskId: updatedTask._id,
+                taskTitle: updatedTask.report?.description || "Cleanup Task",
+                wasteType: updatedTask.report?.aiAnalysis?.wasteType,
+                location: updatedTask.report?.location?.address,
+                completedAt: updatedTask.completion?.reviewedAt || new Date(),
+                completionSummary: updatedTask.completion?.description,
+                volunteerName: updatedTask.volunteer?.name,
+                dashboardUrl: `${process.env.FRONTEND_URL}/volunteer`,
+            });
 
+            await sendEmail(updatedTask.volunteer.email, subject, html);
+        } catch (emailError) {
+            console.error("Cleanup completion email failed:", emailError.message);
+        }
         return res.status(200).json({
             success: true,
             message: "Cleanup task approved successfully.",
@@ -797,7 +864,25 @@ const sendTaskForManualReview = async (req, res) => {
                 message: "Task not found or it is no longer awaiting review.",
             });
         }
+        try {
+            if (task.volunteer?.email) {
+                const {subject, html} = cleanupTaskStatusTemplate({
+                    recipientName: task.volunteer.name,
+                    taskId: task._id,
+                    taskTitle: task.report?.description || "Cleanup Task",
+                    oldStatus: "Completion-Submitted",
+                    newStatus: "Under-Review",
+                    location: task.report?.location?.address,
+                    message: reason || "Your cleanup submission requires manual review.",
+                    updatedAt: new Date(),
+                    dashboardUrl: `${process.env.FRONTEND_URL}/volunteer`,
+                });
 
+                await sendEmail(task.volunteer.email, subject, html);
+            }
+        } catch (emailError) {
+            console.error("Manual review email failed:", emailError.message);
+        }
         return res.status(200).json({
             success: true,
             message: reason ? `Task moved to manual review: ${reason}` : "Task moved to manual review successfully.",
@@ -845,7 +930,25 @@ const rejectCleanuptask = async (req, res) => {
         )
         .populate("report")
         .populate("volunteer", "name email");
+        try {
+            const {subject, html} = cleanupTaskStatusTemplate({
+                recipientName: task.volunteer?.name,
+                taskId: task._id,
+                taskTitle: task.report?.description || "Cleanup Task",
+                oldStatus: "Under Review",
+                newStatus: "Rejected",
+                location: task.report?.location?.address,
+                message: task.completion?.reviewReason || reason,
+                updatedAt: new Date(),
+                dashboardUrl: `${process.env.FRONTEND_URL}/volunteer`,
+            });
 
+            if (task.volunteer?.email) {
+                await sendEmail(task.volunteer.email, subject, html);
+            }
+        } catch (emailError) {
+            console.error("Cleanup rejection email failed:", emailError.message);
+        }
         if (!task) {
             return res.status(400).json({
                 success: false,

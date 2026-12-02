@@ -5,8 +5,8 @@ const {analyzeImage} = require("../services/VisionService.js");
 const {report} = require("process");
 const {analyzeImageController} = require("./visionController.js");
 const sendEmail = require("../utils/sendEmail");
-const escalationTemplate = require("../templates/escalationTemplate");
- 
+const reporSubmittedTemplate = require("../templates/reportSubmittedReportTemplate");
+const newReportAdminTemplate = require("../templates/newReportAdminTemplate");
 const analyzeReport = async (req, res) => {
     try {
         const {description} = req.body;
@@ -105,6 +105,21 @@ const createReport = async (req, res) => {
         // if (req.file && fs.existsSync(req.file.path)) {
         //   fs.unlinkSync(req.file.path);
         // }
+        try {
+            const {subject, html} = reportSubmittedTemplate({
+                name: req.user.name,
+                reportId: report._id,
+                wasteType: report.aiAnalysis?.wasteType,
+                severity: report.priority,
+                location: report.location?.address,
+                submittedAt: report.createdAt,
+                reportUrl: `${process.env.FRONTEND_URL}/my-reports`,
+            });
+
+            await sendEmail(req.user.email, subject, html);
+        } catch (emailError) {
+            console.error("Report submission email failed:", emailError.message);
+        }
         return res.status(200).json({
             success: true,
             message: "Report created successfully!",
@@ -194,9 +209,22 @@ const sendEscalationReport = async (req, res) => {
                 message: "Report not found",
             });
         }
-        const html = escalationTemplate(report);
-        await sendEmail(process.env.MUNICIPAL_CORPORATION_EMAIL, `Manual Review Required - Report ${report._id}`, html);
-        return res.status(200).json({
+        const {subject, html} = reportEscalatedTemplate({
+            officerName: "Municipal Corporation",
+            reportId: report._id,
+            citizenName: report.userId?.name,
+            wasteType: report.aiAnalysis?.wasteType,
+            severity: report.aiAnalysis?.severity,
+            priority: report.priority,
+            location: report.location?.address,
+            escalationReason: "Report requires manual review",
+            description: report.description,
+            escalatedAt: new Date(),
+            dashboardUrl: process.env.FRONTEND_URL,
+        });
+
+        await sendEmail(process.env.MUNICIPAL_CORPORATION_EMAIL, subject, html);
+            return res.status(200).json({
             success: true,
             message: "Escalation email sent successfully",
         });

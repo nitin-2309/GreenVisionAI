@@ -138,27 +138,13 @@ export default function governmentDashboard() {
             year: "numeric",
         });
     };
-    const rejectReport = async (reportId) => {
-        try {
-            const token = localStorage.getItem("token");
-            const response = await axios.patch(
-                `http://localhost:5001/volunteer/reports/${reportId}/status`,
-                {status: "Rejected"},
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-            console.log("rejected", response);
-            setReportState((currentReports) =>
-                currentReports.map((report) => (report._id === reportId ? {...report, status: "Rejected"} : report))
-            );
-            setSelectedReport(null);
-            showToast("report rejected successfully");
-        } catch (error) {
-            console.log(error);
-        }
+    const rejectReport = (reportId) => {
+        setReportState((currentReports) =>
+            currentReports.map((report) => (report._id === reportId ? {...report, status: "Rejected"} : report))
+        );
+
+        setSelectedReport(null);
+        showToast("Report rejected successfully");
     };
 
     const getVolunteers = async () => {
@@ -315,30 +301,24 @@ export default function governmentDashboard() {
     const approveReport = async (reportId) => {
         try {
             const token = localStorage.getItem("token");
-
+            console.log("report approve function is running");
             const response = await axios.patch(
-                `http://localhost:5001/volunteer/reports/${reportId}/status`,
+                `http://localhost:5001/government/report/${reportId}/approve`,
+                {},
                 {
-                    status: "Approved",
-                },
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
+                    headers: {Authorization: `Bearer ${token}`},
                 }
             );
-
-            // console.log("Report approved:", response.data);
-
-            // Update frontend immediately
+            
             setReportState((currentReports) =>
                 currentReports.map((report) => (report._id === reportId ? {...report, status: "Approved"} : report))
             );
 
             setSelectedReport(null);
             showToast("Report approved successfully");
+            console.log("Approval response:", response.data);
         } catch (error) {
-            console.log("Approve report error:", error.response?.data || error.message);
+            console.error("Approve report error:", error.response?.data || error.message);
         }
     };
     return (
@@ -535,7 +515,7 @@ export default function governmentDashboard() {
                             formatDate={formatDate}
                             onTask={(report) => {
                                 setSelectedReport(report);
-                                chooseNav("tasks");
+                                
                             }}
                         />
                     )}
