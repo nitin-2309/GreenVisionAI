@@ -677,6 +677,9 @@ export default function Tasks({cleanupTasks = [], onRefresh, report = null, onRe
                     Authorization: `Bearer ${token}`,
                 },
             });
+            if (!response.data?.success) {
+                throw new Error(response.data?.message || "Cleanup task creation failed.");
+            }
 
             return response.data;
         } catch (err) {
@@ -688,22 +691,21 @@ export default function Tasks({cleanupTasks = [], onRefresh, report = null, onRe
             setCreatingTask(false);
         }
     };
-
     const handleTaskCreated = async () => {
         try {
-            if (onRefresh) await onRefresh();
+            if (onRefresh) {
+                await onRefresh();
+            }
             setCreateModalOpen(false);
             onReportConsumed?.();
             setError("");
             alert("Cleanup task created successfully.");
         } catch (err) {
-            console.error("Task was created, but refreshing the task list failed:", err);
-            setError("The task was created, but the list could not be refreshed. Use Refresh to reload it.");
-            setCreateModalOpen(false);
-            onReportConsumed?.();
+            console.error("Task created, but refresh failed:", err);
+            setError("Task was created, but the task list could not be refreshed. Please use Refresh.");
+            // Do not close the modal here.
         }
     };
-
     const closeCreateModal = () => {
         if (creatingTask) return;
         setCreateModalOpen(false);

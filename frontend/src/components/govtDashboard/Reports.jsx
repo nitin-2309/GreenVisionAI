@@ -17,7 +17,7 @@ export default function Reports({
         {label: "Pending Review", value: "Pending Review"},
         {label: "Approved", value: "Approved"},
         {label: "Assigned", value: "Assigned"},
-        {label: "In Progress", value: "In-Progress"},
+        {label: "In Progress", value: "In Progress"},
         {label: "Rejected", value: "Rejected"},
         {label: "Escalated", value: "Escalated"},
         {label: "Resolved", value: "Resolved"},
@@ -34,7 +34,7 @@ export default function Reports({
 
         Assigned: allReports.filter((report) => report.status === "Assigned").length,
 
-        "In-Progress": allReports.filter((report) => report.status === "In-Progress").length,
+        "In Progress": allReports.filter((report) => report.status === "In Progress").length,
 
         Rejected: allReports.filter((report) => report.status === "Rejected").length,
 

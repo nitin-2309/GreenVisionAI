@@ -1,218 +1,172 @@
-const resetPasswordTemplate = (name, resetUrl) => {
-    return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Reset Password</title>
-</head>
+const escapeHtml = (value = "") =>
+    String(value).replace(/[&<>"']/g, (char) => {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+        };
 
-<body style="margin:0;padding:0;background:#f5f7fa;font-family:Arial,Helvetica,sans-serif;">
+        return entities[char];
+    });
 
-<table width="100%" cellpadding="0" cellspacing="0" style="padding:40px 15px;">
-<tr>
-<td align="center">
+const resetPasswordTemplate = ({name, resetUrl, expiresIn = "15 minutes"}) => {
+    const safeName = escapeHtml(name);
+    const safeUrl = escapeHtml(resetUrl);
+    const safeExpiry = escapeHtml(expiresIn);
 
-<table width="600" cellpadding="0" cellspacing="0"
-style="
-background:#ffffff;
-border:2px solid #111827;
-border-radius:18px;
-overflow:hidden;
-">
+    return {
+        subject: "Reset your GreenVision AI password 🔐",
 
-<!-- Header -->
-<tr>
-<td style="
-background:#111827;
-padding:28px;
-text-align:center;
-">
+        html: `
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Password Reset</title>
+        </head>
 
-<h1 style="
-margin:0;
-color:#22c55e;
-font-size:20px;
-font-weight:bold;
-">
-🌿 GreenVision AI
-</h1>
+        <body style="margin:0; padding:0; background:#f1f5f2;
+                     font-family:Arial,Helvetica,sans-serif;">
 
-<p style="
-margin-top:8px;
-color:#d1d5db;
-font-size:12px;
-">
-AI Powered Environmental Intelligence
-</p>
+            <table width="100%" cellpadding="0" cellspacing="0"
+                   style="padding:35px 15px; background:#f1f5f2;">
+                <tr>
+                    <td align="center">
 
-</td>
-</tr>
+                        <table width="600" cellpadding="0" cellspacing="0"
+                               style="max-width:600px; background:#ffffff;
+                                      border-radius:14px; overflow:hidden;">
 
-<!-- Content -->
-<tr>
-<td style="padding:40px;">
+                            <!-- Header -->
+                            <tr>
+                                <td style="background:#087f5b; padding:30px;
+                                           text-align:center;">
 
-<h2 style="
-margin:0;
-color:#111827;
-font-size:20px;
-">
-Hello ${name},
-</h2>
+                                    <h1 style="margin:0; color:#ffffff;
+                                               font-size:26px;">
+                                        🌱 GreenVision AI
+                                    </h1>
 
-<p style="
-margin-top:20px;
-font-size:14px;
-line-height:1.7;
-color:#4b5563;
-">
-We received a request to reset the password associated with
-your <strong>GreenVision AI</strong> account.
-</p>
+                                    <p style="margin:10px 0 0; color:#d1fae5;
+                                              font-size:13px;">
+                                        Building a Cleaner, Greener Tomorrow
+                                    </p>
 
-<p style="
-font-size:14px;
-line-height:1.7;
-color:#4b5563;
-">
-Click the button below to create a new password.
-</p>
+                                </td>
+                            </tr>
 
-<!-- Reset Button -->
-<div style="
-margin:35px auto;
-text-align:center;
-">
+                            <!-- Main Content -->
+                            <tr>
+                                <td style="padding:35px 30px; color:#334155;">
 
-<a href="${resetUrl}"
-style="
-display:inline-block;
-background:#16a34a;
-color:#ffffff;
-text-decoration:none;
-padding:16px 32px;
-border-radius:10px;
-font-size:14px;
-font-weight:bold;
-">
-Reset My Password
-</a>
+                                    <h2 style="color:#064e3b; font-size:23px;">
+                                        Password reset request 🔐
+                                    </h2>
 
-</div>
+                                    <p style="font-size:15px; line-height:1.7;">
+                                        Hello ${safeName},
+                                    </p>
 
-<p style="
-text-align:center;
-font-size:12px;
-line-height:1.7;
-color:#6b7280;
-">
-This password reset link is valid for
-<strong>15 minutes</strong> and can only be used once.
-</p>
+                                    <p style="font-size:14px; line-height:1.8;">
+                                        We received a request to reset the password
+                                        associated with your GreenVision AI account.
+                                    </p>
 
-<hr style="
-margin:35px 0;
-border:none;
-border-top:1px solid #e5e7eb;
-">
+                                    <p style="font-size:14px; line-height:1.8;">
+                                        Click the button below to create a new password.
+                                    </p>
 
-<p style="
-font-size:12px;
-line-height:1.8;
-color:#6b7280;
-">
-<strong>Having trouble with the button?</strong><br/>
-Copy and paste the following link into your browser:
-</p>
+                                    <!-- Reset Button -->
+                                    <div style="text-align:center; margin:32px 0;">
 
-<p style="
-font-size:12px;
-line-height:1.7;
-word-break:break-all;
-color:#16a34a;
-">
-${resetUrl}
-</p>
+                                        <a href="${safeUrl}"
+                                           style="display:inline-block;
+                                                  padding:15px 30px;
+                                                  background:#087f5b;
+                                                  color:#ffffff;
+                                                  text-decoration:none;
+                                                  font-size:14px;
+                                                  font-weight:bold;
+                                                  border-radius:8px;">
+                                            Reset My Password
+                                        </a>
 
-<p style="
-margin-top:30px;
-font-size:12px;
-line-height:1.8;
-color:#6b7280;
-">
-🔒 For your security, never share your password reset link with anyone.
-GreenVision AI will never ask you to share your password.
-</p>
+                                    </div>
 
-<p style="
-margin-top:25px;
-font-size:13px;
-line-height:1.7;
-color:#374151;
-">
-If you did not request a password reset, you can safely ignore this email.
-Your account password will remain unchanged.
-</p>
+                                    <!-- Expiry Information -->
+                                    <div style="padding:16px;
+                                                background:#fff7ed;
+                                                border:1px solid #fed7aa;
+                                                border-radius:9px;">
 
-<p style="
-margin-top:30px;
-font-size:14px;
-color:#374151;
-">
-Regards,<br/>
-<strong>GreenVision AI Team</strong>
-</p>
+                                        <p style="margin:0; color:#9a3412;
+                                                  font-size:13px; line-height:1.7;">
+                                            <strong>Security notice:</strong>
+                                            This password reset link expires in
+                                            ${safeExpiry}.
+                                        </p>
 
-</td>
-</tr>
+                                    </div>
 
-<!-- Footer -->
-<tr>
-<td style="
-background:#111827;
-padding:28px;
-text-align:center;
-">
+                                    <p style="margin-top:25px; font-size:13px;
+                                              line-height:1.8; color:#64748b;">
+                                        If the button doesn't work, copy and paste
+                                        this URL into your browser:
+                                    </p>
 
-<p style="
-margin:0;
-font-size:15px;
-color:#22c55e;
-font-weight:bold;
-">
-GreenVision AI
-</p>
+                                    <p style="word-break:break-all;
+                                              font-size:12px; color:#087f5b;">
+                                        ${safeUrl}
+                                    </p>
 
-<p style="
-margin-top:8px;
-color:#9ca3af;
-font-size:13px;
-">
-Building a Cleaner Tomorrow with Artificial Intelligence 🌎
-</p>
+                                    <p style="font-size:13px; line-height:1.8;
+                                              color:#64748b;">
+                                        If you did not request a password reset,
+                                        please ignore this email. Your existing
+                                        password will remain unchanged.
+                                    </p>
 
-<p style="
-margin-top:20px;
-font-size:11px;
-color:#6b7280;
-">
-Need help? Contact our Support Team anytime.
-</p>
+                                    <p style="font-size:14px; font-weight:bold;
+                                              color:#065f46;">
+                                        Team GreenVision AI 🌍
+                                    </p>
 
-</td>
-</tr>
+                                </td>
+                            </tr>
 
-</table>
+                            <!-- Footer -->
+                            <tr>
+                                <td style="padding:20px; background:#f8fafc;
+                                           text-align:center;">
 
-</td>
-</tr>
-</table>
+                                    <p style="margin:0; color:#64748b;
+                                              font-size:12px;">
+                                        © ${new Date().getFullYear()}
+                                        GreenVision AI. All rights reserved.
+                                    </p>
 
-</body>
-</html>
-`;
+                                    <p style="margin:8px 0 0; color:#94a3b8;
+                                              font-size:11px;">
+                                        This is an automated security email.
+                                        Please do not reply.
+                                    </p>
+
+                                </td>
+                            </tr>
+
+                        </table>
+
+                    </td>
+                </tr>
+            </table>
+
+        </body>
+        </html>
+        `,
+    };
 };
 
 module.exports = resetPasswordTemplate;

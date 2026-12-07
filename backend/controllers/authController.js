@@ -6,6 +6,7 @@ const sendEmail = require("../utils/sendEmail.js");
 const cloudinary = require("../utils/cloudinary.js");
 const {OAuth2Client} = require("google-auth-library");
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const passwordChangedTemplate = require("../templates/passwordChangedTemplate");
 const dotenv = require("dotenv");
 require("dotenv").config();
 const Signup = async (req, res) => {
@@ -65,7 +66,13 @@ const Signup = async (req, res) => {
         });
         console.log("Role stored in MongoDB:", user.role);
 
-        const html = otpTemplate(user.name, otp);
+        const {subject, html} = otpTemplate({
+            name: user.name,
+            otp,
+            expiresIn: "5 minutes",
+        });
+
+        await sendEmail(user.email, subject, html);
 
         await sendEmail(user.email, "Verify Your Email", html);
 
@@ -168,32 +175,32 @@ const verifyEmail = async (req, res) => {
 const resetPassword = async (req, res) => {
     try {
         const {email} = req.body;
-        const user = User.findOne({email});
+
+        const user = await User.findOne({email});
+
         if (!user) {
             return res.status(404).json({
                 success: false,
                 message: "User not found",
             });
         }
+
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         const otpExpiry = new Date(Date.now() + 5 * 60 * 1000);
+
         user.otp = otp;
         user.otpExpiry = otpExpiry;
 
-        await User.updateOne(
-            {
-                email,
-            },
-            {
-                $set: {
-                    otp: otp,
-                    otpExpiry: otpExpiry,
-                },
-            }
-        );
-        const user1 = await User.findOne({email});
-        const html = otpTemplate(user1.name, otp);
-        await sendEmail(email, "Forgot Password?", html);
+        await user.save();
+
+        const {subject, html} = otpTemplate({
+            name: user.name,
+            otp,
+            expiresIn: "5 minutes",
+        });
+
+        await sendEmail(user.email, subject, html);
+
         return res.status(200).json({
             success: true,
             message: "OTP sent successfully to registered email account.",
@@ -206,6 +213,7 @@ const resetPassword = async (req, res) => {
         });
     }
 };
+
 const verifyOtp = async (req, res) => {
     try {
         const {email, otp} = req.body;
@@ -259,9 +267,20 @@ const changePassword = async (req, res) => {
             {
                 $set: {
                     password: password,
+                    resetVerified: false,
                 },
             }
         );
+
+        const {subject, html} = passwordChangedTemplate({
+            name: user.name,
+            email: user.email,
+            changedAt: new Date(),
+            supportEmail: process.env.SUPPORT_EMAIL,
+        });
+
+        await sendEmail(user.email, subject, html);
+
         return res.status(200).json({
             success: true,
             message: "Your Password has been updated successfully.",
@@ -365,139 +384,132 @@ const deleteUser = async (req, res) => {
 };
 
 const GoogleAuth = async (req, res) => {
-  try {
-    const {
-      credential,
-      role: requestedRole = "citizen",
-      accessCode,
-    } = req.body;
+    try {
+        const {credential, role: requestedRole = "citizen", accessCode} = req.body;
 
-    // 1. Validate Google credential
-    if (!credential) {
-      return res.status(400).json({
-        success: false,
-        message: "Google credential is required",
-      });
-    }
+        // 1. Validate Google credential
+        if (!credential) {
+            return res.status(400).json({
+                success: false,
+                message: "Google credential is required",
+            });
+        }
 
-    // 2. Verify Google ID token on the backend
-    const ticket = await googleClient.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
-
-    const payload = ticket.getPayload();
-
-    const { sub: googleId, email, email_verified, name, picture } = payload;
-
-    if (!email || !email_verified) {
-      return res.status(401).json({
-        success: false,
-        message: "A verified Google email is required",
-      });
-    }
-
-    const normalizedEmail = email.toLowerCase().trim();
-
-    // 3. Check whether this Google account already exists
-    let user = await User.findOne({ googleId });
-
-    // EXISTING GOOGLE USER: Login using the role stored in MongoDB
-    if (user) {
-      const token = createSecretToken(user._id, user.role);
-
-      const safeUser = await User.findById(user._id).select(
-        "-password -confirmPassword -otp -otpExpiry -accessCode",
-      );
-
-      return res.status(200).json({
-        success: true,
-        message: "Google login successful",
-        user: safeUser,
-        token,
-      });
-    }
-
-    // 4. Prevent automatic linking to an existing local account
-    const existingUser = await User.findOne({
-      email: normalizedEmail,
-    });
-
-    if (existingUser) {
-      return res.status(409).json({
-        success: false,
-        message:
-          "An account with this email already exists. Please use your existing login method.",
-      });
-    }
-
-    // 5. Validate requested account type
-    if (!["citizen", "government"].includes(requestedRole)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid account type",
-      });
-    }
-
-    // 6. Government accounts require the existing access code
-    let assignedRole = "citizen";
-
-    if (requestedRole === "government") {
-      const expectedCode = process.env.GOVERNMENT_ACCESS_CODE;
-
-      if (!expectedCode || !accessCode) {
-        return res.status(400).json({
-          success: false,
-          message: "Government access code is required",
+        // 2. Verify Google ID token on the backend
+        const ticket = await googleClient.verifyIdToken({
+            idToken: credential,
+            audience: process.env.GOOGLE_CLIENT_ID,
         });
-      }
 
-      if (accessCode.trim() !== expectedCode.trim()) {
-        return res.status(403).json({
-          success: false,
-          message: "Invalid government access code",
+        const payload = ticket.getPayload();
+
+        const {sub: googleId, email, email_verified, name, picture} = payload;
+
+        if (!email || !email_verified) {
+            return res.status(401).json({
+                success: false,
+                message: "A verified Google email is required",
+            });
+        }
+
+        const normalizedEmail = email.toLowerCase().trim();
+
+        // 3. Check whether this Google account already exists
+        let user = await User.findOne({googleId});
+
+        // EXISTING GOOGLE USER: Login using the role stored in MongoDB
+        if (user) {
+            const token = createSecretToken(user._id, user.role);
+
+            const safeUser = await User.findById(user._id).select(
+                "-password -confirmPassword -otp -otpExpiry -accessCode"
+            );
+
+            return res.status(200).json({
+                success: true,
+                message: "Google login successful",
+                user: safeUser,
+                token,
+            });
+        }
+
+        // 4. Prevent automatic linking to an existing local account
+        const existingUser = await User.findOne({
+            email: normalizedEmail,
         });
-      }
 
-      assignedRole = "government";
+        if (existingUser) {
+            return res.status(409).json({
+                success: false,
+                message: "An account with this email already exists. Please use your existing login method.",
+            });
+        }
+
+        // 5. Validate requested account type
+        if (!["citizen", "government"].includes(requestedRole)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid account type",
+            });
+        }
+
+        // 6. Government accounts require the existing access code
+        let assignedRole = "citizen";
+
+        if (requestedRole === "government") {
+            const expectedCode = process.env.GOVERNMENT_ACCESS_CODE;
+
+            if (!expectedCode || !accessCode) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Government access code is required",
+                });
+            }
+
+            if (accessCode.trim() !== expectedCode.trim()) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Invalid government access code",
+                });
+            }
+
+            assignedRole = "government";
+        }
+
+        // 7. Create new Google account
+        user = await User.create({
+            name,
+            email: normalizedEmail,
+            googleId,
+            authProvider: "google",
+            role: assignedRole,
+            isVerified: true,
+            profilePicture: {
+                url: picture || "",
+                publicId: "",
+            },
+        });
+
+        // 8. Generate GreenVision AI JWT
+        const token = createSecretToken(user._id, user.role);
+
+        // 9. Return safe user details
+        const safeUser = await User.findById(user._id).select("-password -confirmPassword -otp -otpExpiry -accessCode");
+
+        return res.status(201).json({
+            success: true,
+            message: "Google signup successful",
+            user: safeUser,
+            token,
+        });
+    } catch (error) {
+        console.error("Google authentication error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Google authentication failed",
+        });
     }
-
-    // 7. Create new Google account
-    user = await User.create({
-      name,
-      email: normalizedEmail,
-      googleId,
-      authProvider: "google",
-      role: assignedRole,
-      isVerified: true,
-      profilePicture: {
-        url: picture || "",
-        publicId: "",
-      },
-    });
-
-    // 8. Generate GreenVision AI JWT
-    const token = createSecretToken(user._id, user.role);
-
-    // 9. Return safe user details
-    const safeUser = await User.findById(user._id).select(
-      "-password -confirmPassword -otp -otpExpiry -accessCode",
-    );
-
-    return res.status(201).json({
-      success: true,
-      message: "Google signup successful",
-      user: safeUser,
-      token,
-    });
-  } catch (error) {
-    console.error("Google authentication error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Google authentication failed",
-    });
-  }
 };
 
 const sendMobileOtp = async (req, res) => {

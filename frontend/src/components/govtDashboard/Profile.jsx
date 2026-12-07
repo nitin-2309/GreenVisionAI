@@ -7,6 +7,9 @@ export default function Profile({profile, setProfile, notify, chooseNav}) {
         totalReportsReviewed: 0,
         totalTasksPublished: 0,
     });
+    const API = axios.create({
+        baseURL: "http://localhost:5001",
+    });
     const [draft, setDraft] = useState({
         name: profile.name,
 
@@ -18,7 +21,7 @@ export default function Profile({profile, setProfile, notify, chooseNav}) {
         try {
             const token = localStorage.getItem("token");
 
-            const response = await API.get("/volunteer/get-officer-stats", {
+            const response = await API.get("/volunteer/govt-officer-stats", {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },

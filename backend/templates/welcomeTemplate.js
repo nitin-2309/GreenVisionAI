@@ -1,274 +1,202 @@
-const welcomeTemplate = (name) => {
-    return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Welcome to GreenVision AI</title>
-</head>
+const escapeHtml = (value = "") =>
+    String(value).replace(/[&<>"']/g, (char) => {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+        };
 
-<body style="margin:0;padding:0;background:#f5f7fa;font-family:Arial,Helvetica,sans-serif;">
+        return entities[char];
+    });
 
-<table width="100%" cellpadding="0" cellspacing="0" style="padding:40px 15px;">
-<tr>
-<td align="center">
+const welcomeTemplate = ({name, email, role, dashboardUrl}) => {
+    const safeName = escapeHtml(name);
+    const safeEmail = escapeHtml(email);
+    const safeRole = escapeHtml(role);
+    const safeDashboardUrl = escapeHtml(dashboardUrl);
 
-<table width="600" cellpadding="0" cellspacing="0"
-style="
-background:#ffffff;
-border:2px solid #111827;
-border-radius:18px;
-overflow:hidden;
-">
+    return {
+        subject: "Welcome to GreenVision AI 🌱",
 
-<!-- Header -->
-<tr>
-<td style="
-background:#111827;
-padding:32px 28px;
-text-align:center;
-">
+        html: `
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Welcome to GreenVision AI</title>
+        </head>
 
-<h1 style="
-margin:0;
-color:#22c55e;
-font-size:24px;
-font-weight:bold;
-">
-🌿 GreenVision AI
-</h1>
+        <body style="margin:0; padding:0; background-color:#f1f5f2;
+                     font-family:Arial,Helvetica,sans-serif;">
 
-<p style="
-margin-top:10px;
-color:#d1d5db;
-font-size:12px;
-letter-spacing:1px;
-">
-AI POWERED ENVIRONMENTAL INTELLIGENCE
-</p>
+            <table width="100%" cellpadding="0" cellspacing="0"
+                   style="padding:35px 15px; background-color:#f1f5f2;">
 
-</td>
-</tr>
+                <tr>
+                    <td align="center">
 
-<!-- Welcome Hero -->
-<tr>
-<td style="
-padding:45px 35px 30px;
-text-align:center;
-">
+                        <table width="600" cellpadding="0" cellspacing="0"
+                               style="max-width:600px; background:#ffffff;
+                                      border-radius:14px; overflow:hidden;">
 
-<div style="
-font-size:48px;
-margin-bottom:15px;
-">
-🌎
-</div>
+                            <!-- Header -->
+                            <tr>
+                                <td style="background:#087f5b; padding:30px;
+                                           text-align:center;">
 
-<h2 style="
-margin:0;
-color:#111827;
-font-size:26px;
-line-height:1.4;
-">
-Welcome to GreenVision AI,
-<br/>
-<span style="color:#16a34a;">${name}!</span>
-</h2>
+                                    <h1 style="margin:0; color:#ffffff;
+                                               font-size:27px;">
+                                        🌱 GreenVision AI
+                                    </h1>
 
-<p style="
-margin-top:20px;
-font-size:15px;
-line-height:1.8;
-color:#4b5563;
-">
-We're excited to have you on board!
-You've just taken a meaningful step towards
-building a cleaner, greener, and more sustainable future.
-</p>
+                                    <p style="margin:10px 0 0; color:#d1fae5;
+                                              font-size:13px;">
+                                        Building a Cleaner, Greener Tomorrow
+                                    </p>
 
-</td>
-</tr>
+                                </td>
+                            </tr>
 
-<!-- Main Message -->
-<tr>
-<td style="padding:10px 35px 35px;">
+                            <!-- Main Content -->
+                            <tr>
+                                <td style="padding:35px 30px; color:#334155;">
 
-<p style="
-font-size:14px;
-line-height:1.9;
-color:#4b5563;
-">
-At <strong>GreenVision AI</strong>, we believe that technology
-can do more than make life easier — it can help make our planet
-a better place to live.
-</p>
+                                    <h2 style="color:#064e3b; font-size:23px;">
+                                        Welcome aboard, ${safeName}! 👋
+                                    </h2>
 
-<p style="
-font-size:14px;
-line-height:1.9;
-color:#4b5563;
-">
-Our platform combines Artificial Intelligence and environmental
-intelligence to help identify environmental issues, encourage
-community participation, and support meaningful action.
-</p>
+                                    <p style="font-size:15px; line-height:1.7;">
+                                        We're excited to have you join
+                                        <strong>GreenVision AI</strong>.
+                                        Together, we can create cleaner,
+                                        healthier and more sustainable communities.
+                                    </p>
 
-<!-- Features -->
-<div style="
-margin-top:25px;
-padding:22px;
-background:#ecfdf5;
-border-radius:14px;
-">
+                                    <p style="font-size:14px; line-height:1.7;">
+                                        Our platform combines artificial intelligence
+                                        and community participation to identify
+                                        environmental issues and coordinate cleanup
+                                        activities.
+                                    </p>
 
-<h3 style="
-margin:0 0 20px;
-color:#065f46;
-font-size:16px;
-">
-Here's what you can do with GreenVision AI:
-</h3>
+                                    <!-- Features -->
+                                    <h3 style="color:#065f46; margin-top:28px;">
+                                        What you can do
+                                    </h3>
 
-<p style="font-size:13px;line-height:1.8;color:#065f46;">
-🌱 <strong>Report Environmental Issues</strong><br/>
-Identify and report waste, pollution, and other environmental concerns.
-</p>
+                                    <ul style="padding-left:20px;
+                                               font-size:14px; line-height:2;">
 
-<p style="font-size:13px;line-height:1.8;color:#065f46;">
-🤖 <strong>AI-Powered Analysis</strong><br/>
-Get intelligent insights into environmental problems and their potential risks.
-</p>
+                                        <li>
+                                            <strong>Report environmental issues:</strong>
+                                            Report waste accumulation in your surroundings.
+                                        </li>
 
-<p style="font-size:13px;line-height:1.8;color:#065f46;">
-🤝 <strong>Be Part of the Community</strong><br/>
-Participate in cleanup activities and contribute towards a cleaner environment.
-</p>
+                                        <li>
+                                            <strong>Track report progress:</strong>
+                                            Monitor the status of your reports.
+                                        </li>
 
-<p style="font-size:13px;line-height:1.8;color:#065f46;">
-🏆 <strong>Make Your Impact Count</strong><br/>
-Track your contributions and get recognized for your environmental efforts.
-</p>
+                                        <li>
+                                            <strong>Participate in cleanups:</strong>
+                                            Join cleanup activities in your community.
+                                        </li>
 
-</div>
+                                        <li>
+                                            <strong>Make an impact:</strong>
+                                            Contribute to measurable environmental change.
+                                        </li>
 
-<!-- Inspirational Message -->
-<div style="
-margin-top:30px;
-padding:25px;
-background:#111827;
-border-radius:14px;
-text-align:center;
-">
+                                    </ul>
 
-<p style="
-margin:0;
-color:#22c55e;
-font-size:18px;
-font-weight:bold;
-line-height:1.6;
-">
-Small Actions. Big Impact.
-</p>
+                                    <!-- Account Details -->
+                                    <div style="margin-top:25px; padding:20px;
+                                                background:#f0fdf4;
+                                                border:1px solid #bbf7d0;
+                                                border-radius:10px;">
 
-<p style="
-margin-top:12px;
-color:#d1d5db;
-font-size:13px;
-line-height:1.8;
-">
-Every report you submit, every cleanup you participate in,
-and every action you take brings us one step closer to a healthier planet.
-</p>
+                                        <h3 style="margin-top:0; color:#166534;">
+                                            Your account details
+                                        </h3>
 
-</div>
+                                        <p style="font-size:13px; line-height:1.8;">
+                                            <strong>Name:</strong> ${safeName}<br>
+                                            <strong>Email:</strong> ${safeEmail}<br>
+                                            <strong>Account type:</strong> ${safeRole}
+                                        </p>
 
-<!-- Closing -->
-<p style="
-margin-top:30px;
-font-size:14px;
-line-height:1.8;
-color:#4b5563;
-">
-We're glad you're here, ${name}.
-Let's turn awareness into action and make sustainability
-a part of everyday life.
-</p>
+                                    </div>
 
-<p style="
-margin-top:25px;
-font-size:14px;
-color:#374151;
-">
-With green regards,<br/>
-<strong style="color:#16a34a;">Team GreenVision AI 🌿</strong>
-</p>
+                                    <!-- CTA -->
+                                    <div style="text-align:center; margin:32px 0;">
 
-</td>
-</tr>
+                                        <a href="${safeDashboardUrl}"
+                                           style="display:inline-block;
+                                                  padding:14px 28px;
+                                                  background:#087f5b;
+                                                  color:#ffffff;
+                                                  text-decoration:none;
+                                                  font-size:14px;
+                                                  font-weight:bold;
+                                                  border-radius:8px;">
 
-<!-- Footer -->
-<tr>
-<td style="
-background:#111827;
-padding:30px;
-text-align:center;
-">
+                                            Explore GreenVision AI
 
-<p style="
-margin:0;
-font-size:16px;
-color:#22c55e;
-font-weight:bold;
-">
-GreenVision AI
-</p>
+                                        </a>
 
-<p style="
-margin-top:10px;
-color:#9ca3af;
-font-size:13px;
-line-height:1.7;
-">
-Building a Cleaner Tomorrow with Artificial Intelligence 🌎
-</p>
+                                    </div>
 
-<hr style="
-margin:22px 0;
-border:none;
-border-top:1px solid #374151;
-">
+                                    <p style="font-size:14px; line-height:1.7;">
+                                        Small actions can create a significant
+                                        environmental impact.
+                                    </p>
 
-<p style="
-margin:0;
-font-size:11px;
-color:#6b7280;
-line-height:1.7;
-">
-You're receiving this email because you created an account
-with GreenVision AI.
-</p>
+                                    <p style="font-size:14px; line-height:1.7;">
+                                        Thank you for being part of this movement!
+                                    </p>
 
-<p style="
-margin-top:12px;
-font-size:11px;
-color:#6b7280;
-">
-Together for a Greener Tomorrow.
-</p>
+                                    <p style="font-size:14px; font-weight:bold;
+                                              color:#065f46;">
+                                        Team GreenVision AI 🌍
+                                    </p>
 
-</td>
-</tr>
+                                </td>
+                            </tr>
 
-</table>
+                            <!-- Footer -->
+                            <tr>
+                                <td style="padding:20px; background:#f8fafc;
+                                           text-align:center;">
 
-</td>
-</tr>
-</table>
+                                    <p style="margin:0; color:#64748b;
+                                              font-size:12px;">
+                                        © ${new Date().getFullYear()}
+                                        GreenVision AI. All rights reserved.
+                                    </p>
 
-</body>
-</html>
-`;
+                                    <p style="margin:8px 0 0; color:#94a3b8;
+                                              font-size:11px;">
+                                        This is an automated email.
+                                        Please do not reply directly.
+                                    </p>
+
+                                </td>
+                            </tr>
+
+                        </table>
+
+                    </td>
+                </tr>
+
+            </table>
+
+        </body>
+        </html>
+        `,
+    };
 };
 
-module.exports = welcomeTemplate;
+export default welcomeTemplate;

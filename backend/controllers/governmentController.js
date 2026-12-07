@@ -1,6 +1,12 @@
 const Report = require("../models/Report.js");
 const User = require("../models/User.js");
 const {createNotification} = require("../services/notificationService.js");
+const sendEmail = require("../utils/sendEmail");
+
+const reportApprovedTemplate = require("../templates/reportApprovedTemplate");
+const reportRejectedTemplate = require("../templates/reportRejectedTemplate");
+const reportAssignedToOfficerTemplate = require("../templates/reportAssignedToOfficerTemplate");
+const reportReassignedTemplate = require("../templates/reportReassignedTemplate");
 const getAllGovReports = async (req, res) => {
     try {
         const reports = await Report.find();
@@ -23,7 +29,7 @@ const approveReport = async (req, res) => {
         const {id} = req.params;
 
         // 1. Find the report
-        const report = await Report.findById(id);
+        const report = await Report.findById(id).populate("userId", "name email");
 
         if (!report) {
             return res.status(404).json({
@@ -46,7 +52,22 @@ const approveReport = async (req, res) => {
         report.approvedAt = new Date();
 
         await report.save();
+        try {
+            if (report.userId?.email) {
+                const {subject, html} = reportApprovedTemplate({
+                    name: report.userId.name,
+                    reportId: report._id,
+                    wasteType: report.aiAnalysis?.wasteType,
+                    location: report.location?.address,
+                    approvedAt: report.approvedAt,
+                    reportUrl: `${process.env.FRONTEND_URL}/my-reports`,
+                });
 
+                await sendEmail(report.userId.email, subject, html);
+            }
+        } catch (emailError) {
+            console.error("Report approval email failed:", emailError.message);
+        }
         console.log("Report approved successfully:", report._id);
 
         // 4. Create notification for the citizen
@@ -94,7 +115,7 @@ const rejectReport = async (req, res) => {
     try {
         const {id} = req.params;
         const {reason} = req.body;
-        const report = await Report.findById(id);
+        const report = await Report.findById(id).populate("userId", "name email");
         if (!report) {
             return res.status(404).json({
                 success: false,
@@ -110,6 +131,23 @@ const rejectReport = async (req, res) => {
         report.status = "Rejected";
         report.rejectionReason = reason;
         await report.save();
+        try {
+            if (report.userId?.email && reason) {
+                const {subject, html} = reportRejectedTemplate({
+                    name: report.userId.name,
+                    reportId: report._id,
+                    wasteType: report.aiAnalysis?.wasteType,
+                    location: report.location?.address,
+                    rejectionReason: reason,
+                    rejectedAt: new Date(),
+                    reportUrl: `${process.env.FRONTEND_URL}/my-reports`,
+                });
+                console.log("email",report.userId.email);
+                await sendEmail(report.userId.email, subject, html);
+            }
+        } catch (emailError) {
+            console.error("Report rejection email failed:", emailError.message);
+        }
         return res.status(200).json({
             success: true,
             message: "report rejected successfully!",
@@ -395,14 +433,36 @@ const assignReport = async (req, res) => {
                 message: "Officer not found!",
             });
         }
-
+        const previousOfficerId = report.assignedTo;
         report.assignedDepartment = department;
         report.assignedTo = officerId;
         report.assignedAt = new Date();
         report.status = "Assigned";
 
         await report.save();
+        if (previousOfficerId && previousOfficerId.toString() !== officerId.toString()) {
+            try {
+                const previousOfficer = await User.findById(previousOfficerId);
 
+                const {subject, html} = reportReassignedTemplate({
+                    officerName: officer.name,
+                    reportId: report._id,
+                    wasteType: report.aiAnalysis?.wasteType,
+                    location: report.location?.address,
+                    previousOfficerName: previousOfficer?.name || "Previous Officer",
+                    newOfficerName: officer.name,
+                    reassignmentReason: "Report reassigned by government administration.",
+                    reassignedAt: new Date(),
+                    dashboardUrl: `${process.env.FRONTEND_URL}/government`,
+                });
+
+                if (officer.email) {
+                    await sendEmail(officer.email, subject, html);
+                }
+            } catch (emailError) {
+                console.error("Report reassignment email failed:", emailError.message);
+            }
+        }
         return res.status(200).json({
             success: true,
             message: "Report assigned successfully!",
