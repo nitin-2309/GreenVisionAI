@@ -15,6 +15,7 @@ export default function ReportModal({report, onClose, onTask, onApprove, onRejec
     const [rejectionMessage, setRejectionMessage] = useState("");
 
     const handleEscalate = async () => {
+        
         if (!report?._id || escalating) return;
 
         setEscalating(true);
