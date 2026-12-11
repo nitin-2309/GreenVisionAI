@@ -15,6 +15,8 @@ export default function ReportsView({
   reportsLoading,
   reportsError,
   initialFilter = "All",
+  onEdit,
+    onDelete,
 }) {
   const [filter, setFilter] = useState(initialFilter);
   const navigate = useNavigate();
@@ -120,6 +122,8 @@ export default function ReportsView({
                 setSelectedReport(report);
                 setView("reportDetail");
               }}
+              onEdit={onEdit}
+    onDelete={onDelete}
             />
           ))
         ) : (

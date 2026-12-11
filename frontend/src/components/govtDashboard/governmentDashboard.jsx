@@ -156,7 +156,8 @@ function statusTone(status) {
     return "slate";
 }
 
-export default function governmentDashboard() {
+
+export default function GovernmentDashboard() {
     const [active, setActive] = useState("dashboard");
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -167,76 +168,62 @@ export default function governmentDashboard() {
     const [profileOpen, setProfileOpen] = useState(false);
     const [readAll, setReadAll] = useState(false);
     const [toast, setToast] = useState("");
+
     const [searchParams] = useSearchParams();
     const initialView = searchParams.get("view") || "dashboard";
     const [view, setView] = useState(initialView);
+
     const [reportState, setReportState] = useState([]);
     const [cleanupTasks, setCleanupTasks] = useState([]);
     const [volunteers, setVolunteers] = useState([]);
-    const [profile, setProfile] = useState(null);
+    const [profile, setProfile] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem("user") || "null");
+        } catch {
+            return null;
+        }
+    });
+
     const [volFilter, setVolFilter] = useState("All");
     const [selectedVolunteer, setSelectedVolunteer] = useState(null);
+
     const navigate = useNavigate();
+    const profileRef = useRef(null);
+
     const TotalReports = reportState.length;
     const TotalCleanuptasks = cleanupTasks.length;
-    const profileRef = useRef(null);
+
     const navItems = [
-        {id: "dashboard", label: "Dashboard", icon: Activity},
-        {id: "reports", label: "Reports", icon: FileSearch, count: TotalReports},
-        {
-            id: "tasks",
-            label: "Cleanup Tasks",
-            icon: ClipboardCheck,
-            count: TotalCleanuptasks,
-        },
-      });
-      // console.log(response);
-      // console.log(response.data.user);
-      setProfile(response.data.user);
-    } catch (error) {
-      console.log(error);
-    }
-  };
-  useEffect(() => {
-    getUserProfile();
-  }, []);
-  const handleLogout = async () => {
-    console.log("logout function started");
-    try {
-      localStorage.removeItem("token");
-      window.dispatchEvent(new Event("auth:changed"));
-navigate("/login");
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setTimeout(showToast("Logged Out Successfully"), 2000);
-      navigate("/login");
-    }
-  };
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      showToast("Please Login First");
-      return;
-    }
-    getAllReports();
-    getAllCleanups();
-  }, []);
-  const getAllCleanups = async () => {
-    // console.log("nikku doing work");
-    const token = localStorage.getItem("token");
-    const response = await axios.get(
-      "http://localhost:5001/volunteer/clean-up-tasks",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
-    );
-    // console.log("FULL Cleanup Response:", response.data.cleanupTasks);
-    setCleanupTasks(response.data.cleanupTasks || []);
-  };
+        { id: "dashboard", label: "Dashboard", icon: Activity },
+        { id: "reports", label: "Reports", icon: FileSearch, count: TotalReports },
+        { id: "tasks", label: "Cleanup Tasks", icon: ClipboardCheck, count: TotalCleanuptasks },
+        { id: "volunteers", label: "Volunteers", icon: Users },
+        { id: "rewards", label: "Rewards", icon: TrendingUp },
+        { id: "map", label: "Map", icon: MapPin },
+        { id: "notifications", label: "Notifications", icon: Bell },
+        { id: "settings", label: "Settings", icon: Settings },
+    ];
+
+    const showToast = (message) => {
+        setToast(message);
+        window.setTimeout(() => setToast(""), 2600);
+    };
+
+    const chooseNav = (id) => {
+        setActive(id);
+        setMobileOpen(false);
+    };
+
+    // Close profile dropdown when clicking outside.
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (
+                profileRef.current &&
+                !profileRef.current.contains(event.target)
+            ) {
+                setProfileOpen(false);
+            }
+        };
 
         document.addEventListener("mousedown", handleClickOutside);
 
@@ -244,120 +231,14 @@ navigate("/login");
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, []);
-    useEffect(() => {
-        getUserProfile();
-    }, []);
-    const handleLogout = async () => {
-        console.log("logout function started");
-        try {
-            localStorage.removeItem("token");
-        } catch (error) {
-            console.log(error);
-        } finally {
-            setTimeout(showToast("Logged Out Successfully"), 2000);
-            navigate("/login");
-        }
-    };
-    useEffect(() => {
-        const token = localStorage.getItem("token");
-        if (!token) {
-            navigate("/login");
-            showToast("Please Login First");
-            return;
-        }
-        getAllReports();
-        getAllCleanups();
-    }, []);
-    const getAllCleanups = async () => {
-        // console.log("nikku doing work");
-        const token = localStorage.getItem("token");
-        const response = await axios.get("http://localhost:5001/volunteer/clean-up-tasks", {
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },
-        });
-        // console.log("FULL Cleanup Response:", response.data.cleanupTasks);
-        setCleanupTasks(response.data.cleanupTasks || []);
-    };
 
+    // Fetch all reports.
     const getAllReports = async () => {
         try {
             const token = localStorage.getItem("token");
 
-            const response = await axios.get("http://localhost:5001/reports/get-reports", {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-
-            // console.log("FULL RESPONSE:", response.data);
-            // console.log("REPORTS:", response.data.reports);
-
-            setReportState(response.data.reports || []);
-        } catch (error) {
-            console.log(error);
-        }
-    };
-
-    const filteredReports = useMemo(
-        () =>
-            reportState.filter((report) => {
-                const matchesSearch = [
-                    report.id,
-
-                    report.description,
-                    report.userId?.name,
-                    report.userId?.email,
-                    report.address,
-                    report.priority,
-                    report.status,
-                ]
-                .join(" ")
-                .toLowerCase()
-                .includes(search.toLowerCase());
-                const matchesTab =
-                    reportTab === "All" ||
-                    report.status === reportTab ||
-                    (reportTab === "Critical" && report.priority === "Critical");
-                return matchesSearch && matchesTab;
-            }),
-        [reportState, search, reportTab]
-    );
-    console.log(filteredReports);
-    const showToast = (message) => {
-        setToast(message);
-        window.setTimeout(() => setToast(""), 2600);
-    };
-    const chooseNav = (id) => {
-        setActive(id);
-        setMobileOpen(false);
-    };
-    const createCleanupTask = async (taskData) => {
-        try {
-            console.log("Post request starting");
-            const token = localStorage.getItem("token");
-            const response = await axios.post("http://localhost:5001/volunteer/create-cleanup-task", taskData, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-            // console.log(response);
-            console.log("Task Created :", response.data);
-            return response.data;
-        } catch (error) {
-            console.error("Error creating cleanup task:", error.response?.data || error);
-            throw error;
-        }
-    };
-    const approveReport = async (reportId) => {
-        try {
-            const token = localStorage.getItem("token");
-
-            const response = await axios.patch(
-                `http://localhost:5001/volunteer/reports/${reportId}/status`,
-                {
-                    status: "Approved",
-                },
+            const response = await axios.get(
+                "http://localhost:5001/reports/get-reports",
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -365,19 +246,196 @@ navigate("/login");
                 }
             );
 
-            // console.log("Report approved:", response.data);
+            setReportState(response.data.reports || []);
+        } catch (error) {
+            console.error(
+                "Error fetching reports:",
+                error.response?.data || error.message
+            );
+        }
+    };
 
-            // Update frontend immediately
+    // Fetch cleanup tasks.
+    const getAllCleanups = async () => {
+        try {
+            const token = localStorage.getItem("token");
+
+            const response = await axios.get(
+                "http://localhost:5001/volunteer/clean-up-tasks",
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            setCleanupTasks(response.data.cleanupTasks || []);
+        } catch (error) {
+            console.error(
+                "Error fetching cleanup tasks:",
+                error.response?.data || error.message
+            );
+        }
+    };
+
+    // Check authentication and load dashboard data.
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            navigate("/login");
+            return;
+        }
+
+        getAllReports();
+        getAllCleanups();
+    }, []);
+
+    // Format report dates.
+    const formatDate = (date) => {
+        if (!date) return "N/A";
+
+        const parsedDate = new Date(date);
+
+        if (Number.isNaN(parsedDate.getTime())) {
+            return "N/A";
+        }
+
+        return parsedDate.toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+        });
+    };
+
+    // Filter reports by search and selected tab.
+    const filteredReports = useMemo(() => {
+        return reportState.filter((report) => {
+            const matchesSearch = [
+                report.id,
+                report.description,
+                report.userId?.name,
+                report.userId?.email,
+                report.address,
+                report.priority,
+                report.status,
+            ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase()
+                .includes(search.toLowerCase());
+
+            const matchesTab =
+                reportTab === "All" ||
+                report.status === reportTab ||
+                (reportTab === "Critical" &&
+                    report.priority === "Critical");
+
+            return matchesSearch && matchesTab;
+        });
+    }, [reportState, search, reportTab]);
+
+    // Logout.
+    const handleLogout = () => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+
+        window.dispatchEvent(new Event("auth:changed"));
+        navigate("/login");
+    };
+
+    // Create cleanup task.
+    const createCleanupTask = async (taskData) => {
+        try {
+            const token = localStorage.getItem("token");
+
+            const response = await axios.post(
+                "http://localhost:5001/volunteer/create-cleanup-task",
+                taskData,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            return response.data;
+        } catch (error) {
+            console.error(
+                "Error creating cleanup task:",
+                error.response?.data || error.message
+            );
+
+            throw error;
+        }
+    };
+
+    // Approve report.
+    const approveReport = async (reportId) => {
+        try {
+            const token = localStorage.getItem("token");
+
+            await axios.patch(
+                `http://localhost:5001/volunteer/reports/${reportId}/status`,
+                { status: "Approved" },
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
             setReportState((currentReports) =>
-                currentReports.map((report) => (report._id === reportId ? {...report, status: "Approved"} : report))
+                currentReports.map((report) =>
+                    report._id === reportId
+                        ? { ...report, status: "Approved" }
+                        : report
+                )
             );
 
             setSelectedReport(null);
             showToast("Report approved successfully");
         } catch (error) {
-            console.log("Approve report error:", error.response?.data || error.message);
+            console.error(
+                "Approve report error:",
+                error.response?.data || error.message
+            );
         }
     };
+
+    // Reject report.
+    const rejectReport = async (reportId) => {
+        try {
+            const token = localStorage.getItem("token");
+
+            await axios.patch(
+                `http://localhost:5001/volunteer/reports/${reportId}/status`,
+                { status: "Rejected" },
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            setReportState((currentReports) =>
+                currentReports.map((report) =>
+                    report._id === reportId
+                        ? { ...report, status: "Rejected" }
+                        : report
+                )
+            );
+
+            setSelectedReport(null);
+            showToast("Report rejected successfully");
+        } catch (error) {
+            console.error(
+                "Reject report error:",
+                error.response?.data || error.message
+            );
+        }
+    };
+
     return (
         <div className="min-h-screen bg-[#f5f8f7] text-slate-900">
             <aside

@@ -6,40 +6,40 @@ const { report } = require("process");
 const { analyzeImageController } = require("./visionController.js");
 const { createNotification } = require("../services/notificationService");
 const analyzeReport = async (req, res) => {
-    try {
-        const {description} = req.body;
+  try {
+    const { description } = req.body;
 
-        if (!description) {
-            return res.status(400).json({
-                success: false,
-                message: "Description is required",
-            });
-        }
-
-        if (!req.files?.image?.[0]) {
-            return res.status(400).json({
-                success: false,
-                message: "Image is required",
-            });
-        }
-
-        const image = req.files.image[0];
-
-        const result = await analyzeImage(image);
-
-        return res.status(200).json({
-            success: true,
-            message: "Image analyzed successfully",
-            analysis: result,
-        });
-    } catch (error) {
-        console.error("AI analysis error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Failed to analyze image",
-        });
+    if (!description) {
+      return res.status(400).json({
+        success: false,
+        message: "Description is required",
+      });
     }
+
+    if (!req.files?.image?.[0]) {
+      return res.status(400).json({
+        success: false,
+        message: "Image is required",
+      });
+    }
+
+    const image = req.files.image[0];
+
+    const result = await analyzeImage(image);
+
+    return res.status(200).json({
+      success: true,
+      message: "Image analyzed successfully",
+      analysis: result,
+    });
+  } catch (error) {
+    console.error("AI analysis error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to analyze image",
+    });
+  }
 };
 const createReport = async (req, res) => {
   try {
@@ -126,93 +126,101 @@ const createReport = async (req, res) => {
 };
 
 const getAllReports = async (req, res) => {
-    try {
-        const reports = await Report.find().sort({createdAt: -1}).populate("userId", "name email");
-        console.log("reports in backend:", reports);
-        return res.status(200).json({
-            success: true,
-            reports,
-        });
-    } catch (e) {
-        console.log(e);
-        console.log(e.message);
-        return res.status(500).json({
-            success: false,
-            message: e.message,
-        });
-    }
+  try {
+    const reports = await Report.find()
+      .sort({ createdAt: -1 })
+      .populate("userId", "name email");
+    console.log("reports in backend:", reports);
+    return res.status(200).json({
+      success: true,
+      reports,
+    });
+  } catch (e) {
+    console.log(e);
+    console.log(e.message);
+    return res.status(500).json({
+      success: false,
+      message: e.message,
+    });
+  }
 };
 
 const getReport = async (req, res) => {
-    try {
-        const {id} = req.params;
-        const report = await Report.findById(id).populate("userId", "name email");
-        if (!report) {
-            return res.status(404).json({
-                success: false,
-                message: "Invalid report",
-            });
-        }
-        return res.status(200).json({
-            success: true,
-            report,
-        });
-    } catch (e) {
-        console.log(e);
-        return res.status(500).json({
-            success: false,
-            message: "Internal server error",
-        });
+  try {
+    const { id } = req.params;
+    const report = await Report.findById(id).populate("userId", "name email");
+    if (!report) {
+      return res.status(404).json({
+        success: false,
+        message: "Invalid report",
+      });
     }
+    return res.status(200).json({
+      success: true,
+      report,
+    });
+  } catch (e) {
+    console.log(e);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
 };
 
 const getMyReports = async (req, res) => {
-    try {
-        const reports = await Report.find({userId: req.user.id}).populate("userId", "name email").sort({
-            createdAt: -1,
-        });
-        if (reports.length == 0) {
-            return res.status(404).json({
-                success: false,
-                message: "No reports found!",
-            });
-        }
-        return res.status(200).json({
-            success: true,
-            message: "reports fetched successfully!",
-            reports,
-        });
-    } catch (e) {
-        return res.status(500).json({
-            success: false,
-            message: "Internal server error",
-        });
+  try {
+    const reports = await Report.find({ userId: req.user.id })
+      .populate("userId", "name email")
+      .sort({
+        createdAt: -1,
+      });
+    if (reports.length == 0) {
+      return res.status(404).json({
+        success: false,
+        message: "No reports found!",
+      });
     }
+    return res.status(200).json({
+      success: true,
+      message: "reports fetched successfully!",
+      reports,
+    });
+  } catch (e) {
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
 };
 
 const sendEscalationReport = async (req, res) => {
-    try {
-        const {id} = req.params;
-        const report = await Report.findById(id).populate("userId", "name email");
-        if (!report) {
-            return res.status(404).json({
-                success: false,
-                message: "Report not found",
-            });
-        }
-        const html = escalationTemplate(report);
-        await sendEmail(process.env.MUNICIPAL_CORPORATION_EMAIL, `Manual Review Required - Report ${report._id}`, html);
-        return res.status(200).json({
-            success: true,
-            message: "Escalation email sent successfully",
-        });
-    } catch (error) {
-        console.error("Escalation email error:", error);
-        return res.status(500).json({
-            success: false,
-            message: "Failed to send escalation email",
-        });
+  try {
+    const { id } = req.params;
+    const report = await Report.findById(id).populate("userId", "name email");
+    if (!report) {
+      return res.status(404).json({
+        success: false,
+        message: "Report not found",
+      });
     }
+    const html = escalationTemplate(report);
+    await sendEmail(
+      process.env.MUNICIPAL_CORPORATION_EMAIL,
+      `Manual Review Required - Report ${report._id}`,
+      html,
+    );
+    return res.status(200).json({
+      success: true,
+      message: "Escalation email sent successfully",
+    });
+  } catch (error) {
+    console.error("Escalation email error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to send escalation email",
+    });
+  }
 };
 // const getMyReports = async (req, res) => {
 //   try {
@@ -254,124 +262,161 @@ const sendEscalationReport = async (req, res) => {
 //   }
 // };
 const updateReport = async (req, res) => {
-    try {
-        const {id} = req.params;
-        const {description, latitude, longitude} = req.body;
-        const report = await Report.findById(id);
-        if (!report) {
-            return res.status(404).json({
-                success: false,
-                message: "Report not found",
-            });
-        }
-        if (report.userId.toString() !== req.user.id) {
-            return res.status(403).json({
-                success: false,
-                message: "You are not authorized to perform this action.",
-            });
-        }
+  try {
+    const { id } = req.params;
+    const { description, latitude, longitude } = req.body;
+    const report = await Report.findById(id);
+    console.log("========== UPDATE REPORT DEBUG ==========");
 
-        if (description) {
-            report.description = description;
-        }
+    console.log("REPORT ID:", id);
+    console.log("REPORT OWNER:", report?.userId);
+    console.log("AUTHENTICATED USER:", req.user);
+    console.log("USER ID:", req.user?.id);
+    console.log("USER _ID:", req.user?._id);
+    console.log("USER ROLE:", req.user?.role);
 
-        if (latitude) {
-            report.location.latitude = latitude;
-        }
-
-        if (longitude) {
-            report.location.longitude = longitude;
-        }
-
-        if (req.file) {
-            if (report.imagePublicId) {
-                await cloudinary.uploader.destroy(report.imagePublicId);
-            }
-            const uploadedImage = await cloudinary.uploader.upload(req.file.path);
-
-            report.imageUrl = uploadedImage.secure_url;
-            report.imagePublicId = uploadedImage.public_id;
-
-            if (fs.existsSync(req.file.path)) {
-                fs.unlinkSync(req.file.path);
-            }
-        }
-
-        await report.save();
-
-        return res.status(200).json({
-            success: true,
-            message: "User updated successfully",
-        });
-    } catch (e) {
-        console.log(e);
-        return res.status(500).json({
-            success: false,
-            message: "Internal server error",
-        });
+    console.log("==========================================");
+    if (!report) {
+      return res.status(404).json({
+        success: false,
+        message: "Report not found",
+      });
     }
+    if (report.userId.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to perform this action.",
+      });
+    }
+
+    if (description !== undefined) {
+      report.description = description;
+    }
+
+    if (latitude !== undefined) {
+      report.location.latitude = latitude;
+    }
+
+    if (longitude !== undefined) {
+      report.location.longitude = longitude;
+    }
+
+    if (req.file) {
+      uploadedImage = await cloudinary.uploader.upload(req.file.path);
+
+      const oldImagePublicId = report.imagePublicId;
+
+      report.imageUrl = uploadedImage.secure_url;
+      report.imagePublicId = uploadedImage.public_id;
+
+      await report.save();
+
+      // Delete old image only after successful save
+      if (oldImagePublicId) {
+        await cloudinary.uploader.destroy(oldImagePublicId);
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Report updated successfully",
+        report,
+      });
+    }
+
+    await report.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Report updated successfully",
+      report,
+    });
+  } catch (e) {
+    console.error("UPDATE REPORT ERROR:", error);
+
+    if (uploadedImage?.public_id) {
+      await cloudinary.uploader
+        .destroy(uploadedImage.public_id)
+        .catch(console.error);
+    }
+    console.log(e);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  } finally {
+    if (req.file?.path && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
+  }
 };
 
 const deleteReport = async (req, res) => {
-    try {
-        const {id} = req.params;
-        const report = await Report.findById(id);
-        if (!report) {
-            return res.status(404).json({
-                success: false,
-                message: "Report not found!",
-            });
-        }
-        if (report.userId.toString() !== req.user.id) {
-            return res.status(403).json({
-                success: false,
-                message: "You are not authorized to perform this action.",
-            });
-        }
-        await cloudinary.uploader.destroy(report.imagePublicId);
-        await Report.findByIdAndDelete(id);
-        return res.status(200).json({
-            success: true,
-            message: "Report deleted successfully!",
-        });
-    } catch (e) {
-        console.log(e);
-        return res.status(500).json({
-            success: false,
-            message: "Internal server error",
-        });
+  try {
+    const { id } = req.params;
+    const report = await Report.findById(id);
+    if (!report) {
+      return res.status(404).json({
+        success: false,
+        message: "Report not found!",
+      });
     }
+    if (report.userId.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to perform this action.",
+      });
+    }
+
+    await Report.findByIdAndDelete(id);
+    if (report.imagePublicId) {
+      try {
+        await cloudinary.uploader.destroy(report.imagePublicId);
+      } catch (cloudinaryError) {
+        console.error("Cloudinary deletion failed:", cloudinaryError);
+      }
+    }
+    return res.status(200).json({
+      success: true,
+      message: "Report deleted successfully!",
+    });
+  } catch (e) {
+    console.log(e);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
 };
 
 const deleteAllReports = async (req, res) => {
-    try {
-        const reports = await Report.find({userId: req.user.id});
-        for (const report of reports) {
-            if (report.imagePublicId) {
-                await cloudinary.uploader.destroy(report.imagePublicId);
-            }
-        }
-        await Report.deleteMany({userId: req.user.id});
-        return res.status(200).json({
-            success: true,
-            message: "Reports deleted successfully!",
-        });
-    } catch (e) {
-        console.log(e);
-        return res.status(500).json({
-            success: false,
-            message: "All reports deleted successfully",
-        });
+  try {
+    const reports = await Report.find({ userId: req.user.id });
+    for (const report of reports) {
+      if (report.imagePublicId) {
+        await cloudinary.uploader.destroy(report.imagePublicId);
+      }
     }
+    await Report.deleteMany({ userId: req.user.id });
+    return res.status(200).json({
+      success: true,
+      message: "Reports deleted successfully!",
+    });
+  } catch (e) {
+    console.log(e);
+    return res.status(500).json({
+      success: false,
+      message: "All reports deleted successfully",
+    });
+  }
 };
 module.exports = {
-    analyzeReport,
-    createReport,
-    getAllReports,
-    getReport,
-    updateReport,
-    deleteReport,
-    deleteAllReports,
-    getMyReports,
-    sendEscalationReport,
+  analyzeReport,
+  createReport,
+  getAllReports,
+  getReport,
+  updateReport,
+  deleteReport,
+  deleteAllReports,
+  getMyReports,
+  sendEscalationReport,
 };
