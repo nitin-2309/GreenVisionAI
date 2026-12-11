@@ -2,7 +2,6 @@
 import axios from "axios";
 import {useMemo, useState, useEffect, useRef} from "react";
 import {MapContainer, TileLayer, Marker, Popup} from "react-leaflet";
-import TaskModal from "./TaskModal";
 import ReportModal from "./ReportModal";
 import Dashboard from "./Dashboard";
 import Profile from "./Profile";
@@ -54,68 +53,6 @@ import {
     Zap,
 } from "lucide-react";
 import {useNavigate, useSearchParams} from "react-router-dom";
-// const volunteers = [
-//   {
-//     name: "Aarav Menon",
-//     email: "aarav.m@example.com",
-//     city: "Bengaluru",
-//     area: "Koramangala",
-//     score: 96,
-//     completed: 28,
-//     accepted: 31,
-//     progress: 2,
-//     rate: "90%",
-//     rewards: 12400,
-//     status: "Active",
-//     joined: "Jan 2026",
-//     color: "bg-emerald-100 text-emerald-800",
-//   },
-//   {
-//     name: "Ananya Rao",
-//     email: "ananya.r@example.com",
-//     city: "Bengaluru",
-//     area: "HSR Layout",
-//     score: 92,
-//     completed: 22,
-//     accepted: 25,
-//     progress: 1,
-//     rate: "88%",
-//     rewards: 9800,
-//     status: "Active",
-//     joined: "Feb 2026",
-//     color: "bg-violet-100 text-violet-800",
-//   },
-//   {
-//     name: "Rahul Mehta",
-//     email: "rahul.m@example.com",
-//     city: "Bengaluru",
-//     area: "Bellandur",
-//     score: 87,
-//     completed: 18,
-//     accepted: 24,
-//     progress: 3,
-//     rate: "75%",
-//     rewards: 7600,
-//     status: "Active",
-//     joined: "Mar 2026",
-//     color: "bg-amber-100 text-amber-800",
-//   },
-//   {
-//     name: "Priya Nair",
-//     email: "priya.n@example.com",
-//     city: "Bengaluru",
-//     area: "Indiranagar",
-//     score: 78,
-//     completed: 14,
-//     accepted: 18,
-//     progress: 0,
-//     rate: "78%",
-//     rewards: 5900,
-//     status: "Inactive",
-//     joined: "Nov 2025",
-//     color: "bg-sky-100 text-sky-800",
-//   },
-// ];
 
 const notifications = [
     {
@@ -164,7 +101,6 @@ export default function GovernmentDashboard() {
     const [search, setSearch] = useState("");
     const [reportTab, setReportTab] = useState("All");
     const [selectedReport, setSelectedReport] = useState(null);
-    const [taskModal, setTaskModal] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
     const [readAll, setReadAll] = useState(false);
     const [toast, setToast] = useState("");
@@ -194,33 +130,89 @@ export default function GovernmentDashboard() {
     const TotalCleanuptasks = cleanupTasks.length;
 
     const navItems = [
-        { id: "dashboard", label: "Dashboard", icon: Activity },
-        { id: "reports", label: "Reports", icon: FileSearch, count: TotalReports },
-        { id: "tasks", label: "Cleanup Tasks", icon: ClipboardCheck, count: TotalCleanuptasks },
-        { id: "volunteers", label: "Volunteers", icon: Users },
-        { id: "rewards", label: "Rewards", icon: TrendingUp },
-        { id: "map", label: "Map", icon: MapPin },
-        { id: "notifications", label: "Notifications", icon: Bell },
-        { id: "settings", label: "Settings", icon: Settings },
+        {id: "dashboard", label: "Dashboard", icon: Activity},
+        {id: "reports", label: "Reports", icon: FileSearch, count: TotalReports},
+        {
+            id: "tasks",
+            label: "Cleanup Tasks",
+            icon: ClipboardCheck,
+            count: TotalCleanuptasks,
+        },
+        {id: "map", label: "Environmental Map", icon: Globe2},
+        {id: "volunteers", label: "Volunteers", icon: Users},
+        {id: "rewards", label: "Rewards", icon: Sparkles},
+        {id: "notifications", label: "Notifications", icon: Bell, count: 7},
+        {id: "settings", label: "Settings", icon: Settings},
     ];
+    const formatDate = (date) => {
+        return new Date(date).toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+        });
+    };
+    const rejectReport = (reportId) => {
+        setReportState((currentReports) =>
+            currentReports.map((report) => (report._id === reportId ? {...report, status: "Rejected"} : report))
+        );
 
-    const showToast = (message) => {
-        setToast(message);
-        window.setTimeout(() => setToast(""), 2600);
+        setSelectedReport(null);
+        showToast("Report rejected successfully");
     };
 
-    const chooseNav = (id) => {
-        setActive(id);
-        setMobileOpen(false);
+    const getVolunteers = async () => {
+        try {
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                setVolunteers([]);
+                return;
+            }
+
+            const response = await axios.get("http://localhost:5001/volunteerProfile/all", {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+
+            console.log("VOLUNTEER API RESPONSE:", response.data);
+
+            // The API returns User documents. A user is a volunteer only
+            // when their embedded volunteerProfile has been initialized.
+            const volunteerList = response.data?.volunteers;
+            const validVolunteers = Array.isArray(volunteerList)
+                ? volunteerList.filter((user) => user?._id && user?.volunteerProfile)
+                : [];
+
+            setVolunteers(validVolunteers);
+        } catch (error) {
+            console.error("GET VOLUNTEERS ERROR:", error.response?.data || error.message);
+            setVolunteers([]);
+        }
     };
 
-    // Close profile dropdown when clicking outside.
+    useEffect(() => {
+        getVolunteers();
+    }, []);
+
+    const getUserProfile = async (req, res) => {
+        try {
+            const token = localStorage.getItem("token");
+            const response = await axios.get("http://localhost:5001/me", {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+            // console.log(response);
+            // console.log(response.data.user);
+            setProfile(response.data.user);
+        } catch (error) {
+            console.log(error);
+        }
+    };
     useEffect(() => {
         const handleClickOutside = (event) => {
-            if (
-                profileRef.current &&
-                !profileRef.current.contains(event.target)
-            ) {
+            if (profileRef.current && !profileRef.current.contains(event.target)) {
                 setProfileOpen(false);
             }
         };
@@ -343,48 +335,18 @@ export default function GovernmentDashboard() {
         window.dispatchEvent(new Event("auth:changed"));
         navigate("/login");
     };
-
-    // Create cleanup task.
-    const createCleanupTask = async (taskData) => {
-        try {
-            const token = localStorage.getItem("token");
-
-            const response = await axios.post(
-                "http://localhost:5001/volunteer/create-cleanup-task",
-                taskData,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-
-            return response.data;
-        } catch (error) {
-            console.error(
-                "Error creating cleanup task:",
-                error.response?.data || error.message
-            );
-
-            throw error;
-        }
-    };
-
-    // Approve report.
     const approveReport = async (reportId) => {
         try {
             const token = localStorage.getItem("token");
-
-            await axios.patch(
-                `http://localhost:5001/volunteer/reports/${reportId}/status`,
-                { status: "Approved" },
+            console.log("report approve function is running");
+            const response = await axios.patch(
+                `http://localhost:5001/government/report/${reportId}/approve`,
+                {},
                 {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
+                    headers: {Authorization: `Bearer ${token}`},
                 }
             );
-
+            
             setReportState((currentReports) =>
                 currentReports.map((report) =>
                     report._id === reportId
@@ -395,44 +357,9 @@ export default function GovernmentDashboard() {
 
             setSelectedReport(null);
             showToast("Report approved successfully");
+            console.log("Approval response:", response.data);
         } catch (error) {
-            console.error(
-                "Approve report error:",
-                error.response?.data || error.message
-            );
-        }
-    };
-
-    // Reject report.
-    const rejectReport = async (reportId) => {
-        try {
-            const token = localStorage.getItem("token");
-
-            await axios.patch(
-                `http://localhost:5001/volunteer/reports/${reportId}/status`,
-                { status: "Rejected" },
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-
-            setReportState((currentReports) =>
-                currentReports.map((report) =>
-                    report._id === reportId
-                        ? { ...report, status: "Rejected" }
-                        : report
-                )
-            );
-
-            setSelectedReport(null);
-            showToast("Report rejected successfully");
-        } catch (error) {
-            console.error(
-                "Reject report error:",
-                error.response?.data || error.message
-            );
+            console.error("Approve report error:", error.response?.data || error.message);
         }
     };
 
@@ -601,6 +528,7 @@ export default function GovernmentDashboard() {
                             cleanupTasks={cleanupTasks}
                             reports={reportState}
                             setReportTab={setReportTab}
+                            volunteers={volunteers}
                         />
                     )}
                     {active === "settings" && (
@@ -629,7 +557,7 @@ export default function GovernmentDashboard() {
                             formatDate={formatDate}
                             onTask={(report) => {
                                 setSelectedReport(report);
-                                setTaskModal(true);
+                                
                             }}
                         />
                     )}
@@ -637,8 +565,9 @@ export default function GovernmentDashboard() {
                     {active === "tasks" && (
                         <Tasks
                             cleanupTasks={cleanupTasks}
-                            onCreate={() => setTaskModal(true)}
                             onRefresh={getAllCleanups}
+                            report={selectedReport}
+                            onReportConsumed={() => setSelectedReport(null)}
                         />
                     )}
                     {active == "map" && (
@@ -659,33 +588,17 @@ export default function GovernmentDashboard() {
                     className="fixed inset-0 z-30 bg-slate-950/25 lg:hidden"
                 />
             )}
-            {selectedReport && !taskModal && (
+            {selectedReport && active === "reports" && (
                 <ReportModal
                     report={selectedReport}
                     formatDate={formatDate}
                     onClose={() => setSelectedReport(null)}
                     onReject={rejectReport}
-                    onTask={() => setTaskModal(true)}
+                    onTask={() => chooseNav("tasks")}
                     onApprove={approveReport}
                     onAction={(message) => {
                         setSelectedReport(null);
                         showToast(message);
-                    }}
-                />
-            )}
-            {taskModal && (
-                <TaskModal
-                    report={selectedReport}
-                    onClose={() => {
-                        setTaskModal(false);
-                        setSelectedReport(null);
-                    }}
-                    onCreate={createCleanupTask}
-                    onCreated={async () => {
-                        await getAllCleanups();
-                        setTaskModal(false);
-                        setSelectedReport(null);
-                        showToast("Cleanup task created successfully");
                     }}
                 />
             )}

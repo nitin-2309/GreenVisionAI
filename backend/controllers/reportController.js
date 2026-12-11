@@ -1,10 +1,12 @@
 const Report = require("../models/Report.js");
 const cloudinary = require("../utils/cloudinary.js");
 const fs = require("fs");
-const { analyzeImage } = require("../services/VisionService.js");
-const { report } = require("process");
-const { analyzeImageController } = require("./visionController.js");
-const { createNotification } = require("../services/notificationService");
+const {analyzeImage} = require("../services/VisionService.js");
+const {report} = require("process");
+const {analyzeImageController} = require("./visionController.js");
+const sendEmail = require("../utils/sendEmail");
+const reporSubmittedTemplate = require("../templates/reportSubmittedReportTemplate");
+const newReportAdminTemplate = require("../templates/newReportAdminTemplate");
 const analyzeReport = async (req, res) => {
   try {
     const { description } = req.body;
@@ -42,87 +44,94 @@ const analyzeReport = async (req, res) => {
   }
 };
 const createReport = async (req, res) => {
-  try {
-    const { description, address, city, longitude, latitude, aiAnalysis } =
-      req.body;
-    console.log("function started");
-    console.log("address :", address);
-    console.log("city", city);
-    if (!description) {
-      return res.status(400).json({
-        success: false,
-        message: "Description is required!",
-      });
-    }
-    // console.log(req.file);
-    // console.log("nikku");
-    // console.log(req.files.image);
-    if (!req.files) {
-      return res.status(400).json({
-        success: false,
-        message: "Image is required",
-      });
-    }
-    // console.log(req.files);
-    // console.log(req.files.image);
-    console.log("nikku");
-    const image = req.files?.image?.[0];
-    console.log(image);
-    if (!image) {
-      return res.status(400).json({
-        success: false,
-        message: "Image is required",
-      });
-    }
-    if (!aiAnalysis) {
-      return res.status(400).json({
-        success: false,
-        message: "AI analysis is required",
-      });
-    }
-    const parsedAnalysis = JSON.parse(aiAnalysis);
-    // const result = await analyzeImage(image);
+    try {
+        const {description, address, city, longitude, latitude, aiAnalysis} = req.body;
+        console.log("function started");
+        console.log("address :", address);
+        console.log("city", city);
+        if (!description) {
+            return res.status(400).json({
+                success: false,
+                message: "Description is required!",
+            });
+        }
+        // console.log(req.file);
+        // console.log("nikku");
+        // console.log(req.files.image);
+        if (!req.files) {
+            return res.status(400).json({
+                success: false,
+                message: "Image is required",
+            });
+        }
+        // console.log(req.files);
+        // console.log(req.files.image);
+        console.log("nikku");
+        const image = req.files?.image?.[0];
+        console.log(image);
+        if (!image) {
+            return res.status(400).json({
+                success: false,
+                message: "Image is required",
+            });
+        }
+        if (!aiAnalysis) {
+            return res.status(400).json({
+                success: false,
+                message: "AI analysis is required",
+            });
+        }
+        const parsedAnalysis = JSON.parse(aiAnalysis);
+        // const result = await analyzeImage(image);
 
-    const uploadedImage = await cloudinary.uploader.upload(image.path);
-    console.log("before result");
-    // console.log(result);
-    const report = await Report.create({
-      userId: req.user.id,
-      description: description,
-      location: {
-        latitude,
-        longitude,
-        address,
-        city,
-      },
-      imageUrl: uploadedImage.secure_url,
-      imagePublicId: uploadedImage.public_id,
-      aiAnalysis: parsedAnalysis,
-      priority: parsedAnalysis.severity,
-      status: "Pending Review",
-    });
-    // if (req.file && fs.existsSync(req.file.path)) {
-    //   fs.unlinkSync(req.file.path);
-    // }
-    return res.status(200).json({
-      success: true,
-      message: "Report created successfully!",
-      data: report,
-    });
-  } catch (error) {
-    console.error("========== CREATE REPORT ERROR ==========");
-    console.error("Error name:", error.name);
-    console.error("Error message:", error.message);
-    console.error("Error stack:", error.stack);
-    console.error("Error details:", error);
-    console.error("==========================================");
+        const uploadedImage = await cloudinary.uploader.upload(image.path);
+        console.log("before result");
+        // console.log(result);
+        const report = await Report.create({
+            userId: req.user.id,
+            description: description,
+            location: {
+                latitude,
+                longitude,
+                address,
+                city,
+            },
+            imageUrl: uploadedImage.secure_url,
+            imagePublicId: uploadedImage.public_id,
+            aiAnalysis: parsedAnalysis,
+            priority: parsedAnalysis.severity,
+            status: "Pending Review",
+        });
+        // if (req.file && fs.existsSync(req.file.path)) {
+        //   fs.unlinkSync(req.file.path);
+        // }
+        try {
+            const {subject, html} = reportSubmittedTemplate({
+                name: req.user.name,
+                reportId: report._id,
+                wasteType: report.aiAnalysis?.wasteType,
+                severity: report.priority,
+                location: report.location?.address,
+                submittedAt: report.createdAt,
+                reportUrl: `${process.env.FRONTEND_URL}/my-reports`,
+            });
 
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-      error: error.message, // Development only
-    });
-  }
+            await sendEmail(req.user.email, subject, html);
+        } catch (emailError) {
+            console.error("Report submission email failed:", emailError.message);
+        }
+        return res.status(200).json({
+            success: true,
+            message: "Report created successfully!",
+            data: report,
+        });
+    } catch (e) {
+        console.log(e);
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error",
+        });
+    }
 };
 
 const getAllReports = async (req, res) => {
@@ -195,14 +204,40 @@ const getMyReports = async (req, res) => {
 };
 
 const sendEscalationReport = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const report = await Report.findById(id).populate("userId", "name email");
-    if (!report) {
-      return res.status(404).json({
-        success: false,
-        message: "Report not found",
-      });
+    try {
+        const {id} = req.params;
+        const report = await Report.findById(id).populate("userId", "name email");
+        if (!report) {
+            return res.status(404).json({
+                success: false,
+                message: "Report not found",
+            });
+        }
+        const {subject, html} = reportEscalatedTemplate({
+            officerName: "Municipal Corporation",
+            reportId: report._id,
+            citizenName: report.userId?.name,
+            wasteType: report.aiAnalysis?.wasteType,
+            severity: report.aiAnalysis?.severity,
+            priority: report.priority,
+            location: report.location?.address,
+            escalationReason: "Report requires manual review",
+            description: report.description,
+            escalatedAt: new Date(),
+            dashboardUrl: process.env.FRONTEND_URL,
+        });
+
+        await sendEmail(process.env.MUNICIPAL_CORPORATION_EMAIL, subject, html);
+            return res.status(200).json({
+            success: true,
+            message: "Escalation email sent successfully",
+        });
+    } catch (error) {
+        console.error("Escalation email error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to send escalation email",
+        });
     }
     const html = escalationTemplate(report);
     await sendEmail(

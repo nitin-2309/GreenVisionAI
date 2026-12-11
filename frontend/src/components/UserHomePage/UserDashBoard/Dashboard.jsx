@@ -23,20 +23,16 @@ import EditReportModal from "./EditReportModal";
 export default function UserDashboard() {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
+    const navigate = useNavigate();
 
-    // Dashboard State
-    const [view, setView] = useState(
-        searchParams.get("view") || "dashboard"
-    );
+    // Dashboard state
+    const [view, setView] = useState(searchParams.get("view") || "dashboard");
 
     const [reportsOpen, setReportsOpen] = useState(true);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [logout, setLogout] = useState(false);
 
-    // Search State
-    const [query, setQuery] = useState("");
-
-    // User State
+    // Data state
     const [user, setUser] = useState(null);
 
     // Reports State
@@ -44,25 +40,17 @@ export default function UserDashboard() {
     const [reportsLoading, setReportsLoading] = useState(true);
     const [reportsError, setReportsError] = useState("");
 
-    // Selected Report
-    const [selectedReport, setSelectedReport] = useState(null);
-
-    const [editingReport, setEditingReport] = useState(null);
-const [deletingReport, setDeletingReport] = useState(null);
-const [actionLoading, setActionLoading] = useState(false);
-const [actionError, setActionError] = useState("");
-
-    // Open Reports with Filter
+    // Open reports with a particular filter
     const onOpenReports = (filter = "All") => {
         setSearchParams({
             view: "reports",
-            filter: filter,
+            filter,
         });
 
         setView("reports");
     };
 
-    // Keep URL synchronized with selected view
+    // Keep URL synchronized with dashboard navigation
     useEffect(() => {
         const urlView = searchParams.get("view");
 
@@ -71,7 +59,7 @@ const [actionError, setActionError] = useState("");
         }
     }, [searchParams]);
 
-    // Fetch Reports
+    // Fetch reports
     useEffect(() => {
         const fetchReports = async () => {
             try {
@@ -81,24 +69,15 @@ const [actionError, setActionError] = useState("");
                 const token = localStorage.getItem("token");
 
                 if (!token) {
-                    setReportsError("Please login to continue.");
+                    navigate("/login");
                     return;
                 }
 
-                const response = await axios.get(
-                    "http://localhost:5001/reports/my-reports",
-                    {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    }
-                );
-
-                setReports(
-                    Array.isArray(response.data.reports)
-                        ? response.data.reports
-                        : []
-                );
+                const response = await axios.get("http://localhost:5001/reports/my-reports", {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                });
 
             } catch (error) {
                 console.error("Error fetching reports:", error);
@@ -114,9 +93,9 @@ const [actionError, setActionError] = useState("");
         };
 
         fetchReports();
-    }, []);
+    }, [navigate]);
 
-    // Fetch User Profile
+    // Fetch logged-in user's profile
     useEffect(() => {
         const getUserProfile = async () => {
             try {
@@ -141,10 +120,7 @@ const [actionError, setActionError] = useState("");
                 setUser(response.data.user);
 
             } catch (error) {
-                console.error(
-                    "Error fetching user profile:",
-                    error
-                );
+                console.error("Error fetching user profile:", error);
 
                 if (error.response?.status === 401) {
                     localStorage.removeItem("token");
@@ -284,7 +260,7 @@ const handleDeleteReport = async () => {
         };
     }, [reports]);
 
-    // Render Selected View
+    // Render selected dashboard section
     const content =
         view === "dashboard" ? (
             <Dashboard2
