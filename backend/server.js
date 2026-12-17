@@ -31,6 +31,7 @@ const analyzeRoute = require("./routes/visionRoutes.js");
 const volunteerRoutes = require("./routes/volunteerRoutes.js");
 const rewardRoutes = require("./routes/rewardRoutes.js");
 const authRoutes = require("./routes/authRoutes.js");
+const notificationRoutes = require("./routes/notificationRoutes.js");
 
 // Socket.IO
 const {initializeSocket} = require("./sockets/socket.js");
@@ -52,6 +53,7 @@ app.use("/analyzeReport", analyzeRoute);
 app.use("/volunteer", cleanupRoutes);
 app.use("/volunteerProfile", volunteerRoutes);
 app.use("/rewards", rewardRoutes);
+app.use("/notifications", notificationRoutes);
 
 // Start application
 const startServer = async () => {

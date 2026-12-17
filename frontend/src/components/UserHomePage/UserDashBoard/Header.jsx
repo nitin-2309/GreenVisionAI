@@ -7,6 +7,7 @@ export default function Header({
   query,
   setQuery,
   user,
+  unreadCount = 0,
 }) {
   return (
     <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 bg-white/90 px-5 py-4 backdrop-blur md:px-8">
@@ -62,7 +63,9 @@ export default function Header({
         >
           <Bell size={18} />
 
-          <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
+          {unreadCount > 0 && (
+            <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
+          )}
         </button>
 
         {/* Profile */}

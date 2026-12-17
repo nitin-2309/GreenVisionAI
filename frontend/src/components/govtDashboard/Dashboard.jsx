@@ -1,4 +1,5 @@
 import statusTone from "./statusTone.jsx";
+import {formatCompactCount} from "../../utils/formatCount";
 import {
     Activity,
     FileSearch,
@@ -83,7 +84,7 @@ export default function Dashboard({
     const stats = [
         {
             label: "Total Reports",
-            value: totalReports,
+            value: formatCompactCount(totalReports),
             detail: "",
             icon: FileSearch,
             color: "emerald",
@@ -91,7 +92,7 @@ export default function Dashboard({
         },
         {
             label: "Pending Review",
-            value: pendingReports,
+            value: formatCompactCount(pendingReports),
             detail: "",
             icon: Clock3,
             color: "amber",

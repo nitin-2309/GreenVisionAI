@@ -15,6 +15,8 @@ import {
     LogOut,
 } from "lucide-react";
 
+import {formatCompactCount} from "../../../utils/formatCount";
+
 export default function Sidebar({
     view,
     setView,
@@ -27,6 +29,7 @@ export default function Sidebar({
     reportCounts,
     reports = [],
     onOpenReports,
+    unreadCount = 0,
 }) {
     const nav = [
         ["dashboard", LayoutDashboard, "Dashboard"],
@@ -159,9 +162,10 @@ export default function Sidebar({
                                         className={`transition ${reportsOpen ? "rotate-180" : ""}`}
                                     />
                                 ) : (
-                                    key === "notifications" && (
+                                    key === "notifications" &&
+                                    unreadCount > 0 && (
                                         <span className="grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] text-white">
-                                            3
+                                            {formatCompactCount(unreadCount)}
                                         </span>
                                     )
                                 )}
@@ -202,7 +206,7 @@ export default function Sidebar({
                                                 <span>{item}</span>
 
                                                 <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold">
-                                                    {counts[item]}
+                                                    {formatCompactCount(counts[item])}
                                                 </span>
                                             </button>
                                         );
@@ -229,7 +233,9 @@ export default function Sidebar({
                         <span className="flex-1">
                             <span className="block text-xs font-bold text-slate-700">My Contribution</span>
 
-                            <span className="block text-xs text-amber-700">{user?.volunteerProfile?.points ?? 0} Stars</span>
+                            <span className="block text-xs font-semibold text-amber-700">
+                                {user?.volunteerProfile?.points ?? user?.volunteer?.totalPointsEarned ?? 0} pts
+                            </span>
                         </span>
 
                         <ChevronRight size={15} className="text-amber-500" />

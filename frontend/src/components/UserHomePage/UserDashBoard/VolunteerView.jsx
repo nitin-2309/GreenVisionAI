@@ -214,9 +214,9 @@ export default function VolunteerView() {
 
                             <div className="mt-5 grid grid-cols-2 gap-4 rounded-2xl bg-slate-50 p-4">
                                 <div>
-                                    <p className="text-xs text-slate-400">Reward</p>
+                                    <p className="text-xs text-slate-400">Reward Points</p>
                                     <p className="mt-1 font-bold text-emerald-700">
-                                        {task.reward?.amount != null ? `₹${task.reward.amount}` : "Not specified"}
+                                        {task.reward?.amount != null ? `${task.reward.amount} pts` : "Not specified"}
                                     </p>
                                 </div>
 
@@ -326,10 +326,10 @@ export default function VolunteerView() {
 
                                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                     <div className="rounded-xl bg-emerald-50 p-4">
-                                        <p className="text-xs text-slate-500">Reward</p>
+                                        <p className="text-xs text-slate-500">Reward Points</p>
                                         <p className="mt-1 text-xl font-bold text-emerald-700">
                                             {selectedTask.reward?.amount != null
-                                                ? `₹${selectedTask.reward.amount}`
+                                                ? `${selectedTask.reward.amount} pts`
                                                 : "Not specified"}
                                         </p>
                                     </div>

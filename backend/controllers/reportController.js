@@ -278,7 +278,19 @@ const sendEscalationReport = async (req, res) => {
 const updateReport = async (req, res) => {
     try {
         const {id} = req.params;
-        const {description, latitude, longitude} = req.body;
+        const {
+            description,
+            latitude,
+            longitude,
+            address,
+            city,
+            priority,
+            wasteType,
+            severity,
+            location,
+            aiAnalysis,
+        } = req.body;
+
         const report = await Report.findById(id);
         if (!report) {
             return res.status(404).json({
@@ -292,30 +304,93 @@ const updateReport = async (req, res) => {
                 message: "You are not authorized to perform this action.",
             });
         }
+        if (report.status !== "Pending Review") {
+            return res.status(400).json({
+                success: false,
+                message: "Only pending reports can be edited.",
+            });
+        }
 
-        if (description) {
+        if (description !== undefined) {
             report.description = description;
         }
 
-        if (latitude) {
-            report.location.latitude = latitude;
+        const parsedLocation =
+            typeof location === "string"
+                ? (() => {
+                      try {
+                          return JSON.parse(location);
+                      } catch {
+                          return {};
+                      }
+                  })()
+                : location || {};
+
+        const nextLat = latitude ?? parsedLocation.latitude;
+        const nextLng = longitude ?? parsedLocation.longitude;
+        const nextAddress = address ?? parsedLocation.address;
+        const nextCity = city ?? parsedLocation.city;
+
+        if (!report.location) report.location = {};
+        if (nextLat !== undefined && nextLat !== "") {
+            const numLat = Number(nextLat);
+            if (!Number.isNaN(numLat)) report.location.latitude = numLat;
+        }
+        if (nextLng !== undefined && nextLng !== "") {
+            const numLng = Number(nextLng);
+            if (!Number.isNaN(numLng)) report.location.longitude = numLng;
+        }
+        if (nextAddress !== undefined) {
+            report.location.address = nextAddress;
+        }
+        if (nextCity !== undefined) {
+            report.location.city = nextCity;
         }
 
-        if (longitude) {
-            report.location.longitude = longitude;
+        const allowedPriorities = ["Low", "Medium", "High", "Critical"];
+        if (priority && allowedPriorities.includes(priority)) {
+            report.priority = priority;
         }
 
-        if (req.file) {
+        const parsedAi =
+            typeof aiAnalysis === "string"
+                ? (() => {
+                      try {
+                          return JSON.parse(aiAnalysis);
+                      } catch {
+                          return {};
+                      }
+                  })()
+                : aiAnalysis || {};
+
+        const nextWasteType = wasteType ?? parsedAi.wasteType;
+        const nextSeverity = severity ?? parsedAi.severity;
+        if (!report.aiAnalysis) report.aiAnalysis = {};
+        if (nextWasteType !== undefined) {
+            report.aiAnalysis.wasteType = nextWasteType;
+        }
+        if (nextSeverity !== undefined) {
+            report.aiAnalysis.severity = nextSeverity;
+        }
+
+        const uploadedFile =
+            req.file || req.files?.image?.[0] || req.files?.imageUrl?.[0];
+
+        if (uploadedFile) {
             if (report.imagePublicId) {
-                await cloudinary.uploader.destroy(report.imagePublicId);
+                try {
+                    await cloudinary.uploader.destroy(report.imagePublicId);
+                } catch (cloudErr) {
+                    console.warn("Cloudinary cleanup warning:", cloudErr.message);
+                }
             }
-            const uploadedImage = await cloudinary.uploader.upload(req.file.path);
+            const uploadedImage = await cloudinary.uploader.upload(uploadedFile.path);
 
             report.imageUrl = uploadedImage.secure_url;
             report.imagePublicId = uploadedImage.public_id;
 
-            if (fs.existsSync(req.file.path)) {
-                fs.unlinkSync(req.file.path);
+            if (fs.existsSync(uploadedFile.path)) {
+                fs.unlinkSync(uploadedFile.path);
             }
         }
 
@@ -323,7 +398,8 @@ const updateReport = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: "User updated successfully",
+            message: "Report updated successfully",
+            report,
         });
     } catch (e) {
         console.log(e);
@@ -350,11 +426,24 @@ const deleteReport = async (req, res) => {
                 message: "You are not authorized to perform this action.",
             });
         }
-        await cloudinary.uploader.destroy(report.imagePublicId);
+        if (report.status !== "Pending Review") {
+            return res.status(400).json({
+                success: false,
+                message: "Only pending reports can be deleted.",
+            });
+        }
+        if (report.imagePublicId) {
+            try {
+                await cloudinary.uploader.destroy(report.imagePublicId);
+            } catch (cloudErr) {
+                console.warn("Cloudinary destroy warning:", cloudErr.message);
+            }
+        }
         await Report.findByIdAndDelete(id);
         return res.status(200).json({
             success: true,
             message: "Report deleted successfully!",
+            deletedId: id,
         });
     } catch (e) {
         console.log(e);

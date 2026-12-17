@@ -12,10 +12,12 @@ import {
     Award,
     Play,
     RotateCcw,
+    Camera,
 } from "lucide-react";
 
 import SectionTitle from "./SectionTitle";
 import Badge from "./Badge";
+import CameraCaptureModal from "../../common/CameraCaptureModal";
 
 const API = "http://localhost:5001/volunteer";
 
@@ -28,6 +30,7 @@ const tabs = [
 
 export default function MyCleanupTask({user}) {
     const navigate = useNavigate();
+    const [cameraOpen, setCameraOpen] = useState(false);
 
     const [tasks, setTasks] = useState([]);
     const [activeTab, setActiveTab] = useState("accepted");
@@ -131,7 +134,7 @@ export default function MyCleanupTask({user}) {
     // Get task reward
     const getReward = (task) => {
         if (task.reward?.amount != null) {
-            return `₹${task.reward.amount}`;
+            return `${task.reward.amount} pts`;
         }
 
         return "Not specified";
@@ -553,20 +556,30 @@ export default function MyCleanupTask({user}) {
                                 After Cleanup Image
                             </label>
 
-                            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 hover:border-emerald-400">
-                                <ImagePlus size={22} className="text-emerald-600" />
+                            <div className="flex flex-wrap gap-2">
+                                <label className="flex flex-1 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 hover:border-emerald-400">
+                                    <ImagePlus size={22} className="text-emerald-600" />
 
-                                <span className="min-w-0 truncate text-sm text-slate-600">
-                                    {afterImage ? afterImage.name : "Choose after image"}
-                                </span>
+                                    <span className="min-w-0 truncate text-sm text-slate-600">
+                                        {afterImage ? afterImage.name : "Choose after image"}
+                                    </span>
 
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={(event) => setAfterImage(event.target.files?.[0] || null)}
-                                />
-                            </label>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        className="hidden"
+                                        onChange={(event) => setAfterImage(event.target.files?.[0] || null)}
+                                    />
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setCameraOpen(true)}
+                                    className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+                                >
+                                    <Camera size={16} />
+                                    Capture Photo
+                                </button>
+                            </div>
                         </div>
 
                         {/* Description */}
@@ -613,6 +626,11 @@ export default function MyCleanupTask({user}) {
                     </form>
                 </div>
             )}
+            <CameraCaptureModal
+                isOpen={cameraOpen}
+                onClose={() => setCameraOpen(false)}
+                onCapture={(file) => setAfterImage(file)}
+            />
         </div>
     );
 }

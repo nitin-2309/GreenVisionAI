@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   BrainCircuit,
+  Camera,
   Check,
   CheckCircle2,
   FileText,
@@ -23,6 +24,8 @@ import {
   X,
 } from "lucide-react";
 
+
+import CameraCaptureModal from "../common/CameraCaptureModal";
 
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
@@ -233,6 +236,7 @@ function AnalysisResults({ response, setResult }) {
 
 export default function CreateReport() {
   const fileRef = useRef(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [image, setImage] = useState(null);
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
@@ -600,13 +604,21 @@ export default function CreateReport() {
                           {(image.file.size / 1024 / 1024).toFixed(2)} MB
                         </p>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() => fileRef.current?.click()}
                           className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-emerald-700 shadow-sm"
                         >
                           Replace
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCameraOpen(true)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700"
+                        >
+                          <Camera className="size-3.5" />
+                          Retake
                         </button>
                         <button
                           type="button"
@@ -623,29 +635,44 @@ export default function CreateReport() {
                     </div>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    className="group flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-200 bg-emerald-50/40 px-5 py-10 text-center transition hover:border-emerald-400 hover:bg-emerald-50"
-                  >
-                    <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm">
-                      <ImageIcon className="size-7" />
-                    </div>
-                    <p className="text-sm font-semibold text-slate-800">
-                      Drag & drop your image here
-                    </p>
-                    <p className="my-1 text-sm text-slate-500">
-                      or{" "}
-                      <span className="font-semibold text-emerald-700">
-                        Browse from your device
-                      </span>
-                    </p>
-                    <p className="mt-2 text-xs text-slate-400">
-                      PNG, JPG or WEBP • Max 10MB
-                    </p>
-                    <Upload className="mt-4 size-4 text-emerald-500" />
-                  </button>
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => fileRef.current?.click()}
+                      className="group flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-200 bg-emerald-50/40 px-5 py-10 text-center transition hover:border-emerald-400 hover:bg-emerald-50"
+                    >
+                      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm">
+                        <ImageIcon className="size-7" />
+                      </div>
+                      <p className="text-sm font-semibold text-slate-800">
+                        Drag & drop your image here
+                      </p>
+                      <p className="my-1 text-sm text-slate-500">
+                        or{" "}
+                        <span className="font-semibold text-emerald-700">
+                          Browse from your device
+                        </span>
+                      </p>
+                      <p className="mt-2 text-xs text-slate-400">
+                        PNG, JPG or WEBP • Max 10MB
+                      </p>
+                      <Upload className="mt-4 size-4 text-emerald-500" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCameraOpen(true)}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-700 shadow-xs transition hover:bg-emerald-50"
+                    >
+                      <Camera className="size-4" />
+                      Capture Photo with Camera
+                    </button>
+                  </div>
                 )}
+                <CameraCaptureModal
+                  isOpen={cameraOpen}
+                  onClose={() => setCameraOpen(false)}
+                  onCapture={(file) => chooseImage(file)}
+                />
                 {errors.image && (
                   <p className="mt-2 text-xs text-red-600">{errors.image}</p>
                 )}

@@ -1,8 +1,9 @@
 import {useNavigate} from "react-router-dom";
-import {Activity, CheckCircle2, Clock3, FileText, Gift, Star, Zap} from "lucide-react";
+import {Activity, Award, CheckCircle2, Clock3, FileText, Star, Zap} from "lucide-react";
 
 import SectionTitle from "./SectionTitle";
 import ReportCard from "./ReportCard";
+import {formatCompactCount} from "../../../utils/formatCount";
 
 export default function Dashboard2({setView, query, reports = [], setSelectedReport, user, onOpenReports}) {
     const navigate = useNavigate();
@@ -27,7 +28,7 @@ export default function Dashboard2({setView, query, reports = [], setSelectedRep
     const stats = [
         {
             name: "My Reports",
-            value: reports.length,
+            value: formatCompactCount(reports.length),
             sub: "Total submitted",
             Icon: FileText,
             color: "bg-emerald-50 text-emerald-700",
@@ -35,7 +36,7 @@ export default function Dashboard2({setView, query, reports = [], setSelectedRep
         },
         {
             name: "Pending Reports",
-            value: pendingReports,
+            value: formatCompactCount(pendingReports),
             sub: "Awaiting government review",
             Icon: Clock3,
             color: "bg-amber-50 text-amber-700",
@@ -43,7 +44,7 @@ export default function Dashboard2({setView, query, reports = [], setSelectedRep
         },
         {
             name: "Active Volunteer Tasks",
-            value: progressReports,
+            value: formatCompactCount(progressReports),
             sub: "Currently in progress",
             Icon: Activity,
             color: "bg-sky-50 text-sky-700",
@@ -51,18 +52,18 @@ export default function Dashboard2({setView, query, reports = [], setSelectedRep
         },
         {
             name: "Completed Tasks",
-            value: completedReports,
+            value: formatCompactCount(completedReports),
             sub: "Successfully completed",
             Icon: CheckCircle2,
             color: "bg-violet-50 text-violet-700",
             onClick: () => setView("tasks"),
         },
         {
-            name: "Total Rewards",
-            value: `₹${user?.volunteer?.totalPointsEarned || 0}`,
-            sub: "Total earned",
-            Icon: Gift,
-            color: "bg-orange-50 text-orange-700",
+            name: "Reward Points",
+            value: `${Number(user?.volunteer?.totalPointsEarned ?? user?.volunteerProfile?.points ?? 0).toLocaleString("en-IN")} pts`,
+            sub: "Cleanup points earned",
+            Icon: Award,
+            color: "bg-emerald-50 text-emerald-700",
             onClick: () => setView("contribution"),
         },
         {

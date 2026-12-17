@@ -1,5 +1,6 @@
 "use client";
 import axios from "axios";
+import {formatCompactCount} from "../../utils/formatCount";
 import {useMemo, useState, useEffect, useRef} from "react";
 import {MapContainer, TileLayer, Marker, Popup} from "react-leaflet";
 import ReportModal from "./ReportModal";
@@ -373,7 +374,7 @@ export default function governmentDashboard() {
                                                 : "bg-white/10 text-emerald-100/70"
                                         }`}
                                     >
-                                        {count}
+                                        {formatCompactCount(count)}
                                     </span>
                                 )}
                             </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import axios from "axios";
+import {io} from "socket.io-client";
 import {useEffect, useMemo, useState} from "react";
 import {useNavigate, useSearchParams} from "react-router-dom";
 import {LogOut, X} from "lucide-react";
@@ -35,6 +36,8 @@ export default function UserDashboard() {
     const [reports, setReports] = useState([]);
     const [reportsLoading, setReportsLoading] = useState(true);
     const [reportsError, setReportsError] = useState("");
+    const [notifications, setNotifications] = useState([]);
+    const [notificationsLoading, setNotificationsLoading] = useState(true);
 
     // Open reports with a particular filter
     const onOpenReports = (filter = "All") => {
@@ -121,6 +124,103 @@ export default function UserDashboard() {
         getUserProfile();
     }, [navigate]);
 
+    // Fetch notifications & listen for real-time updates
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+
+        const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5001";
+
+        const fetchNotifications = async () => {
+            try {
+                setNotificationsLoading(true);
+                const res = await axios.get(`${apiBase}/notifications`, {
+                    headers: {Authorization: `Bearer ${token}`},
+                });
+                setNotifications(Array.isArray(res.data?.notifications) ? res.data.notifications : []);
+            } catch (err) {
+                console.error("Error fetching notifications:", err);
+            } finally {
+                setNotificationsLoading(false);
+            }
+        };
+
+        fetchNotifications();
+
+        const socket = io(apiBase, {
+            auth: {token},
+            withCredentials: true,
+        });
+
+        socket.on("notification:new", (newNotification) => {
+            if (!newNotification?._id) return;
+            setNotifications((prev) =>
+                prev.some((n) => n._id === newNotification._id) ? prev : [newNotification, ...prev]
+            );
+        });
+
+        return () => {
+            socket.disconnect();
+        };
+    }, []);
+
+    const unreadCount = useMemo(
+        () => notifications.filter((n) => !n.isRead).length,
+        [notifications]
+    );
+
+    const handleMarkNotificationRead = async (id) => {
+        setNotifications((prev) =>
+            prev.map((n) => (n._id === id ? {...n, isRead: true, readAt: new Date().toISOString()} : n))
+        );
+        try {
+            const token = localStorage.getItem("token");
+            const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5001";
+            await axios.patch(
+                `${apiBase}/notifications/${id}/read`,
+                {},
+                {headers: {Authorization: `Bearer ${token}`}}
+            );
+        } catch (err) {
+            console.error("Error marking notification as read:", err);
+        }
+    };
+
+    const handleMarkAllNotificationsRead = async () => {
+        setNotifications((prev) =>
+            prev.map((n) => ({...n, isRead: true, readAt: n.readAt || new Date().toISOString()}))
+        );
+        try {
+            const token = localStorage.getItem("token");
+            const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5001";
+            await axios.patch(
+                `${apiBase}/notifications/read-all`,
+                {},
+                {headers: {Authorization: `Bearer ${token}`}}
+            );
+        } catch (err) {
+            console.error("Error marking all notifications as read:", err);
+        }
+    };
+
+    const handleOpenNotification = (notification) => {
+        const entityType = notification?.relatedEntity?.entityType;
+        const entityId = notification?.relatedEntity?.entityId;
+        if (entityType === "Report" && entityId) {
+            const found = reports.find((r) => String(r._id) === String(entityId));
+            if (found) {
+                setSelectedReport(found);
+                setView("reportDetail");
+                return;
+            }
+            setView("reports");
+        } else if (entityType === "CleanupTask") {
+            setView("tasks");
+        } else if (entityType === "Reward") {
+            setView("contribution");
+        }
+    };
+
     // Logout
     const handleLogout = () => {
         localStorage.removeItem("token");
@@ -169,7 +269,19 @@ export default function UserDashboard() {
                 initialFilter={searchParams.get("filter") || "All"}
             />
         ) : view === "reportDetail" ? (
-            <ReportDetail setView={setView} report={selectedReport} />
+            <ReportDetail
+                setView={setView}
+                report={selectedReport}
+                user={user}
+                onReportUpdated={(updated) => {
+                    setSelectedReport(updated);
+                    setReports((prev) => prev.map((r) => (r._id === updated._id ? updated : r)));
+                }}
+                onReportDeleted={(deletedId) => {
+                    setSelectedReport(null);
+                    setReports((prev) => prev.filter((r) => r._id !== deletedId));
+                }}
+            />
         ) : view === "volunteer" ? (
             <VolunteerView />
         ) : view === "tasks" ? (
@@ -177,7 +289,13 @@ export default function UserDashboard() {
         ) : view === "map" ? (
             <MapView setView={setView} reports={reports} setSelectedReport={setSelectedReport} />
         ) : view === "notifications" ? (
-            <NotificationsView />
+            <NotificationsView
+                notifications={notifications}
+                loading={notificationsLoading}
+                onMarkAsRead={handleMarkNotificationRead}
+                onMarkAllAsRead={handleMarkAllNotificationsRead}
+                onOpenNotification={handleOpenNotification}
+            />
         ) : view === "profile" ? (
             <ProfileView setLogout={setLogout} user={user} setUser={setUser} />
         ) : (
@@ -199,11 +317,19 @@ export default function UserDashboard() {
                 reportCounts={reportCounts}
                 reports={reports}
                 onOpenReports={onOpenReports}
+                unreadCount={unreadCount}
             />
 
             {/* Main Content */}
             <div className="min-h-screen lg:pl-72">
-                <Header setView={setView} setMobileOpen={setMobileOpen} query={query} setQuery={setQuery} user={user} />
+                <Header
+                    setView={setView}
+                    setMobileOpen={setMobileOpen}
+                    query={query}
+                    setQuery={setQuery}
+                    user={user}
+                    unreadCount={unreadCount}
+                />
 
                 <main>{content}</main>
             </div>

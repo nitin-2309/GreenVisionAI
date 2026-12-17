@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Upload, MapPin, AlertCircle, Check, X, Bell, Search, User, Leaf, Droplet, Wind, Zap, Trash2, AlertTriangle } from 'lucide-react';
+import { Upload, Camera, MapPin, AlertCircle, Check, X, Bell, Search, User, Leaf, Droplet, Wind, Zap, Trash2, AlertTriangle } from 'lucide-react';
+import CameraCaptureModal from '../common/CameraCaptureModal';
 
 export default function ReportIssue() {
   const [uploadedFile, setUploadedFile] = useState(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [formData, setFormData] = useState({
     category: 'Plastic Waste',
     location: '',
@@ -43,19 +45,21 @@ export default function ReportIssue() {
 
   const wasteQuantityOptions = ['Small', 'Medium', 'Large', 'Very Large'];
 
+  const processSelectedFile = (file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setUploadedFile({
+        name: file.name,
+        size: (file.size / 1024 / 1024).toFixed(2) + ' MB',
+        preview: event.target?.result,
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleFileUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setUploadedFile({
-          name: file.name,
-          size: (file.size / 1024 / 1024).toFixed(2) + ' MB',
-          preview: event.target?.result,
-        });
-      };
-      reader.readAsDataURL(file);
-    }
+    processSelectedFile(e.target.files?.[0]);
   };
 
   const handleRemoveFile = () => {
@@ -109,15 +113,25 @@ export default function ReportIssue() {
               <h2 className="text-lg font-bold text-slate-900 mb-6">Upload Evidence</h2>
 
               {!uploadedFile ? (
-                <label className="block">
-                  <div className="border-2 border-dashed border-green-300 rounded-2xl p-8 text-center hover:border-green-500 hover:bg-green-50/50 transition cursor-pointer bg-linear-to-brrom-green-50 to-emerald-50">
-                    <Upload className="w-12 h-12 text-green-600 mx-auto mb-4" />
-                    <p className="font-semibold text-slate-900 mb-1">Click to upload</p>
-                    <p className="text-sm text-slate-500">or drag and drop</p>
-                    <p className="text-xs text-slate-400 mt-2">PNG, JPG, GIF up to 10MB</p>
-                  </div>
-                  <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
-                </label>
+                <div className="space-y-3">
+                  <label className="block">
+                    <div className="border-2 border-dashed border-green-300 rounded-2xl p-8 text-center hover:border-green-500 hover:bg-green-50/50 transition cursor-pointer bg-linear-to-brrom-green-50 to-emerald-50">
+                      <Upload className="w-12 h-12 text-green-600 mx-auto mb-4" />
+                      <p className="font-semibold text-slate-900 mb-1">Click to upload</p>
+                      <p className="text-sm text-slate-500">or select from gallery</p>
+                      <p className="text-xs text-slate-400 mt-2">PNG, JPG, GIF up to 10MB</p>
+                    </div>
+                    <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setCameraOpen(true)}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold rounded-xl hover:bg-emerald-100 transition text-sm"
+                  >
+                    <Camera className="w-4 h-4" />
+                    Capture Photo with Camera
+                  </button>
+                </div>
               ) : (
                 <div className="space-y-4">
                   <img
@@ -152,6 +166,14 @@ export default function ReportIssue() {
                       <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
                     </label>
                     <button
+                      type="button"
+                      onClick={() => setCameraOpen(true)}
+                      className="flex-1 px-4 py-2 bg-emerald-600 text-white font-semibold rounded-xl hover:bg-emerald-700 transition text-sm inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      Camera
+                    </button>
+                    <button
                       onClick={handleRemoveFile}
                       className="flex-1 px-4 py-2 bg-red-50 border border-red-300 text-red-700 font-semibold rounded-xl hover:bg-red-100 transition text-sm"
                     >
@@ -160,6 +182,11 @@ export default function ReportIssue() {
                   </div>
                 </div>
               )}
+              <CameraCaptureModal
+                isOpen={cameraOpen}
+                onClose={() => setCameraOpen(false)}
+                onCapture={processSelectedFile}
+              />
             </div>
           </div>
 

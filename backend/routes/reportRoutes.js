@@ -35,7 +35,16 @@ router.get(
 
 router.get("/my-reports", verifyToken, getMyReports);
 router.get("/get-report/:id", verifyToken, authorizeRoles("citizen"), getReport);
-router.patch("/update-report/:id", verifyToken, authorizeRoles("citizen"), upload.single("imageUrl"), updateReport);
+router.patch(
+    "/update-report/:id",
+    verifyToken,
+    authorizeRoles("citizen"),
+    upload.fields([
+        {name: "image", maxCount: 1},
+        {name: "imageUrl", maxCount: 1},
+    ]),
+    updateReport
+);
 router.delete("/delete-report/:id", verifyToken, authorizeRoles("citizen"), deleteReport);
 router.post("/:id/escalate-email", sendEscalationReport);
 module.exports = router;
