@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const User = require("../models/User.js");
 const sendEmail = require("../utils/sendEmail");
 const volunteerWelcomeTemplate = require("../templates/volunteerWelcomeTemplate");
+const {createNotification} = require("../services/notificationService");
 
 // Create an embedded volunteer profile for the logged-in user.
 // This should be called when the user accepts their first cleanup task.
@@ -55,6 +56,18 @@ const createVolunteer = async (req, res) => {
             await sendEmail(user.email, subject, html);
         } catch (emailError) {
             console.error("Volunteer welcome email failed:", emailError.message);
+        }
+        try {
+            const io = req.app.get("io");
+            await createNotification(io, {
+                recipient: user._id,
+                sender: user._id,
+                type: "SYSTEM",
+                title: "Welcome to Volunteer Network",
+                message: "Your volunteer profile is now active. You can accept cleanup tasks and earn reward points.",
+            });
+        } catch (notificationError) {
+            console.error("Volunteer welcome notification failed:", notificationError.message);
         }
         return res.status(201).json({
             success: true,

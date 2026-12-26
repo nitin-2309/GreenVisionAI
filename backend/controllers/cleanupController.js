@@ -7,6 +7,7 @@ const sendEmail = require("../utils/sendEmail");
 const cleanupTaskAssignedTemplate = require("../templates/cleanupTaskAssignedTemplate");
 const cleanupTaskCompletedTemplate = require("../templates/cleanupTaskCompletedTemplate");
 const cleanupTaskStatusTemplate = require("../templates/cleanupTaskStatusTemplate");
+const {createNotification, notifyUsersByRole} = require("../services/notificationService");
 
 const updateReportStatus = async (req, res) => {
     try {
@@ -78,6 +79,24 @@ const createCleanupTask = async (req, res) => {
             status: "Available",
             volunteer: null,
         });
+        try {
+            const io = req.app.get("io");
+            if (existingReport.userId) {
+                await createNotification(io, {
+                    recipient: existingReport.userId,
+                    sender: req.user?.id || null,
+                    type: "CLEANUP_TASK_CREATED",
+                    title: "Cleanup Task Created",
+                    message: `A cleanup task has been created for your report at ${existingReport.location?.address || "your reported location"}.`,
+                    relatedEntity: {
+                        entityType: "Report",
+                        entityId: existingReport._id,
+                    },
+                });
+            }
+        } catch (notificationError) {
+            console.error("Create cleanup task notification failed:", notificationError.message);
+        }
         return res.status(201).json({
             success: true,
             message: "Cleanup Task is created in mongoDb",
@@ -368,6 +387,46 @@ const acceptCleanupTask = async (req, res) => {
         } catch (emailError) {
             console.error("Cleanup task assignment email failed:", emailError.message);
         }
+        try {
+            const io = req.app.get("io");
+            const reportDoc = await Report.findById(cleanupTask.report).select("userId location description");
+            await createNotification(io, {
+                recipient: req.user.id,
+                sender: req.user.id,
+                type: "TASK_ACCEPTED",
+                title: "Cleanup Task Accepted",
+                message: `You accepted the cleanup task at ${reportDoc?.location?.address || "the reported location"}.`,
+                relatedEntity: {
+                    entityType: "CleanupTask",
+                    entityId: cleanupTask._id,
+                },
+            });
+            if (reportDoc?.userId) {
+                await createNotification(io, {
+                    recipient: reportDoc.userId,
+                    sender: req.user.id,
+                    type: "TASK_ACCEPTED",
+                    title: "Volunteer Assigned to Your Report",
+                    message: `A volunteer has accepted the cleanup task for your report at ${reportDoc.location?.address || "your location"}.`,
+                    relatedEntity: {
+                        entityType: "Report",
+                        entityId: reportDoc._id,
+                    },
+                });
+            }
+            await notifyUsersByRole(io, "government", {
+                sender: req.user.id,
+                type: "TASK_ACCEPTED",
+                title: "Cleanup Task Accepted",
+                message: `A volunteer accepted cleanup task at ${reportDoc?.location?.address || "reported location"}.`,
+                relatedEntity: {
+                    entityType: "CleanupTask",
+                    entityId: cleanupTask._id,
+                },
+            });
+        } catch (notificationError) {
+            console.error("Accept cleanup task notification failed:", notificationError.message);
+        }
         return res.status(200).json({
             success: true,
             message: "Cleanup task accepted successfully",
@@ -598,6 +657,34 @@ const submitCleanupCompletion = async (req, res) => {
         } catch (emailError) {
             console.error("Cleanup task status email failed:", emailError.message);
         }
+        try {
+            const io = req.app.get("io");
+            if (report.userId) {
+                await createNotification(io, {
+                    recipient: report.userId,
+                    sender: req.user.id,
+                    type: "CLEANUP_SUBMITTED",
+                    title: "Cleanup Evidence Submitted",
+                    message: `A volunteer submitted cleanup completion evidence for your report at ${report.location?.address || "your location"}.`,
+                    relatedEntity: {
+                        entityType: "Report",
+                        entityId: report._id,
+                    },
+                });
+            }
+            await notifyUsersByRole(io, "government", {
+                sender: req.user.id,
+                type: "CLEANUP_SUBMITTED",
+                title: "Cleanup Completion Submitted",
+                message: `Cleanup completion evidence was submitted for ${report.location?.address || "a reported location"} and is awaiting review.`,
+                relatedEntity: {
+                    entityType: "CleanupTask",
+                    entityId: cleanupTask._id,
+                },
+            });
+        } catch (notificationError) {
+            console.error("Submit cleanup completion notification failed:", notificationError.message);
+        }
         // 14. Fetch volunteer
         const volunteer = await User.findById(req.user.id);
 
@@ -817,6 +904,37 @@ const completeCleanupTask = async (req, res) => {
         } catch (emailError) {
             console.error("Cleanup completion email failed:", emailError.message);
         }
+        try {
+            const io = req.app.get("io");
+            if (updatedTask.volunteer?._id) {
+                await createNotification(io, {
+                    recipient: updatedTask.volunteer._id,
+                    sender: req.user.id,
+                    type: "REWARD_CREDITED",
+                    title: "Cleanup Approved & Reward Credited",
+                    message: `Your cleanup at ${updatedTask.report?.location?.address || "the reported location"} was approved! Points have been credited to your account.`,
+                    relatedEntity: {
+                        entityType: "Reward",
+                        entityId: updatedTask._id,
+                    },
+                });
+            }
+            if (updatedTask.report?.userId) {
+                await createNotification(io, {
+                    recipient: updatedTask.report.userId,
+                    sender: req.user.id,
+                    type: "REPORT_RESOLVED",
+                    title: "Report Resolved",
+                    message: `Great news! Your environmental report at ${updatedTask.report?.location?.address || "your location"} has been cleaned up and resolved.`,
+                    relatedEntity: {
+                        entityType: "Report",
+                        entityId: updatedTask.report._id,
+                    },
+                });
+            }
+        } catch (notificationError) {
+            console.error("Complete cleanup task notification failed:", notificationError.message);
+        }
         return res.status(200).json({
             success: true,
             message: "Cleanup task approved successfully.",
@@ -882,6 +1000,24 @@ const sendTaskForManualReview = async (req, res) => {
             }
         } catch (emailError) {
             console.error("Manual review email failed:", emailError.message);
+        }
+        try {
+            const io = req.app.get("io");
+            if (task.volunteer?._id) {
+                await createNotification(io, {
+                    recipient: task.volunteer._id,
+                    sender: req.user.id,
+                    type: "CLEANUP_UNDER_REVIEW",
+                    title: "Cleanup Under Manual Review",
+                    message: reason || "Your cleanup submission has been moved to manual review.",
+                    relatedEntity: {
+                        entityType: "CleanupTask",
+                        entityId: task._id,
+                    },
+                });
+            }
+        } catch (notificationError) {
+            console.error("Manual review notification failed:", notificationError.message);
         }
         return res.status(200).json({
             success: true,
@@ -954,6 +1090,24 @@ const rejectCleanuptask = async (req, res) => {
                 success: false,
                 message: "Task not found or it cannot be rejected in its current status.",
             });
+        }
+        try {
+            const io = req.app.get("io");
+            if (task.volunteer?._id) {
+                await createNotification(io, {
+                    recipient: task.volunteer._id,
+                    sender: req.user.id,
+                    type: "CLEANUP_REJECTED",
+                    title: "Cleanup Submission Rejected",
+                    message: `Your cleanup submission was rejected: ${task.completion?.reviewReason || reason}`,
+                    relatedEntity: {
+                        entityType: "CleanupTask",
+                        entityId: task._id,
+                    },
+                });
+            }
+        } catch (notificationError) {
+            console.error("Cleanup rejection notification failed:", notificationError.message);
         }
 
         return res.status(200).json({

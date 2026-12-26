@@ -148,6 +148,24 @@ const rejectReport = async (req, res) => {
         } catch (emailError) {
             console.error("Report rejection email failed:", emailError.message);
         }
+        try {
+            const io = req.app.get("io");
+            await createNotification(io, {
+                recipient: report.userId?._id || report.userId,
+                sender: req.user.id,
+                type: "REPORT_REJECTED",
+                title: "Report Rejected",
+                message: reason
+                    ? `Your environmental report was rejected: ${reason}`
+                    : "Your environmental report was rejected.",
+                relatedEntity: {
+                    entityType: "Report",
+                    entityId: report._id,
+                },
+            });
+        } catch (notificationError) {
+            console.error("Report rejection notification failed:", notificationError.message);
+        }
         return res.status(200).json({
             success: true,
             message: "report rejected successfully!",
@@ -330,6 +348,24 @@ const escalateReport = async (req, res) => {
         report.escalatedBy = req.user.id;
         report.escalatedAt = Date.now();
         await report.save();
+        try {
+            const io = req.app.get("io");
+            if (report.userId) {
+                await createNotification(io, {
+                    recipient: report.userId,
+                    sender: req.user.id,
+                    type: "REPORT_ESCALATED",
+                    title: "Report Escalated",
+                    message: `Your report has been escalated to ${escalatedTo}: ${escalateReason}`,
+                    relatedEntity: {
+                        entityType: "Report",
+                        entityId: report._id,
+                    },
+                });
+            }
+        } catch (notificationError) {
+            console.error("Report escalation notification failed:", notificationError.message);
+        }
         return res.status(200).json({
             success: true,
             message: "Report escalated successfully",
@@ -462,6 +498,22 @@ const assignReport = async (req, res) => {
             } catch (emailError) {
                 console.error("Report reassignment email failed:", emailError.message);
             }
+        }
+        try {
+            const io = req.app.get("io");
+            await createNotification(io, {
+                recipient: officerId,
+                sender: req.user.id,
+                type: "REPORT_REASSIGNED",
+                title: previousOfficerId ? "Report Reassigned to You" : "Report Assigned to You",
+                message: `Report at ${report.location?.address || "reported location"} (${department}) has been assigned to you.`,
+                relatedEntity: {
+                    entityType: "Report",
+                    entityId: report._id,
+                },
+            });
+        } catch (notificationError) {
+            console.error("Report assignment notification failed:", notificationError.message);
         }
         return res.status(200).json({
             success: true,
