@@ -1,11 +1,12 @@
 const Report = require("../models/Report.js");
+const User = require("../models/User.js");
 const cloudinary = require("../utils/cloudinary.js");
 const fs = require("fs");
 const {analyzeImage} = require("../services/VisionService.js");
 const {report} = require("process");
 const {analyzeImageController} = require("./visionController.js");
 const sendEmail = require("../utils/sendEmail");
-const reporSubmittedTemplate = require("../templates/reportSubmittedReportTemplate");
+const reportSubmittedTemplate = require("../templates/reportSubmittedReportTemplate");
 const newReportAdminTemplate = require("../templates/newReportAdminTemplate");
 const {createNotification, notifyUsersByRole} = require("../services/notificationService");
 const analyzeReport = async (req, res) => {
@@ -107,17 +108,20 @@ const createReport = async (req, res) => {
         //   fs.unlinkSync(req.file.path);
         // }
         try {
-            const {subject, html} = reportSubmittedTemplate({
-                name: req.user.name,
-                reportId: report._id,
-                wasteType: report.aiAnalysis?.wasteType,
-                severity: report.priority,
-                location: report.location?.address,
-                submittedAt: report.createdAt,
-                reportUrl: `${process.env.FRONTEND_URL}/my-reports`,
-            });
+            const submittingUser = await User.findById(req.user.id).select("name email").lean();
+            if (submittingUser?.email) {
+                const {subject, html} = reportSubmittedTemplate({
+                    name: submittingUser.name,
+                    reportId: report._id,
+                    wasteType: report.aiAnalysis?.wasteType,
+                    severity: report.priority,
+                    location: report.location?.address,
+                    submittedAt: report.createdAt,
+                    reportUrl: `${process.env.FRONTEND_URL}/my-reports`,
+                });
 
-            await sendEmail(req.user.email, subject, html);
+                await sendEmail(submittingUser.email, subject, html);
+            }
         } catch (emailError) {
             console.error("Report submission email failed:", emailError.message);
         }
