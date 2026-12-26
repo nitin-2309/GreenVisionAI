@@ -7,7 +7,7 @@ const sendEmail = require("../utils/sendEmail");
 const cleanupTaskAssignedTemplate = require("../templates/cleanupTaskAssignedTemplate");
 const cleanupTaskCompletedTemplate = require("../templates/cleanupTaskCompletedTemplate");
 const cleanupTaskStatusTemplate = require("../templates/cleanupTaskStatusTemplate");
-const {createNotification, notifyUsersByRole} = require("../services/notificationService");
+const {createNotification, notifyUsersByRole, sendNotificationEmailForUser} = require("../services/notificationService");
 
 const updateReportStatus = async (req, res) => {
     try {
@@ -82,16 +82,25 @@ const createCleanupTask = async (req, res) => {
         try {
             const io = req.app.get("io");
             if (existingReport.userId) {
+                const taskCreatedTitle = "Cleanup Task Created";
+                const taskCreatedMessage = `A cleanup task has been created for your report at ${existingReport.location?.address || "your reported location"}.`;
                 await createNotification(io, {
                     recipient: existingReport.userId,
                     sender: req.user?.id || null,
                     type: "CLEANUP_TASK_CREATED",
-                    title: "Cleanup Task Created",
-                    message: `A cleanup task has been created for your report at ${existingReport.location?.address || "your reported location"}.`,
+                    title: taskCreatedTitle,
+                    message: taskCreatedMessage,
                     relatedEntity: {
                         entityType: "Report",
                         entityId: existingReport._id,
                     },
+                });
+                await sendNotificationEmailForUser(existingReport.userId, {
+                    type: "CLEANUP_TASK_CREATED",
+                    title: taskCreatedTitle,
+                    message: taskCreatedMessage,
+                    actionUrl: process.env.FRONTEND_URL ? `${process.env.FRONTEND_URL}/my-reports` : "",
+                    actionText: "View Report Status",
                 });
             }
         } catch (notificationError) {
@@ -402,16 +411,25 @@ const acceptCleanupTask = async (req, res) => {
                 },
             });
             if (reportDoc?.userId) {
+                const citizenTitle = "Volunteer Assigned to Your Report";
+                const citizenMessage = `A volunteer has accepted the cleanup task for your report at ${reportDoc.location?.address || "your location"}.`;
                 await createNotification(io, {
                     recipient: reportDoc.userId,
                     sender: req.user.id,
                     type: "TASK_ACCEPTED",
-                    title: "Volunteer Assigned to Your Report",
-                    message: `A volunteer has accepted the cleanup task for your report at ${reportDoc.location?.address || "your location"}.`,
+                    title: citizenTitle,
+                    message: citizenMessage,
                     relatedEntity: {
                         entityType: "Report",
                         entityId: reportDoc._id,
                     },
+                });
+                await sendNotificationEmailForUser(reportDoc.userId, {
+                    type: "TASK_ACCEPTED",
+                    title: citizenTitle,
+                    message: citizenMessage,
+                    actionUrl: process.env.FRONTEND_URL ? `${process.env.FRONTEND_URL}/my-reports` : "",
+                    actionText: "Track Cleanup Progress",
                 });
             }
             await notifyUsersByRole(io, "government", {
@@ -920,16 +938,25 @@ const completeCleanupTask = async (req, res) => {
                 });
             }
             if (updatedTask.report?.userId) {
+                const resolvedTitle = "Report Resolved";
+                const resolvedMessage = `Great news! Your environmental report at ${updatedTask.report?.location?.address || "your location"} has been cleaned up and resolved.`;
                 await createNotification(io, {
                     recipient: updatedTask.report.userId,
                     sender: req.user.id,
                     type: "REPORT_RESOLVED",
-                    title: "Report Resolved",
-                    message: `Great news! Your environmental report at ${updatedTask.report?.location?.address || "your location"} has been cleaned up and resolved.`,
+                    title: resolvedTitle,
+                    message: resolvedMessage,
                     relatedEntity: {
                         entityType: "Report",
                         entityId: updatedTask.report._id,
                     },
+                });
+                await sendNotificationEmailForUser(updatedTask.report.userId, {
+                    type: "REPORT_RESOLVED",
+                    title: resolvedTitle,
+                    message: resolvedMessage,
+                    actionUrl: process.env.FRONTEND_URL ? `${process.env.FRONTEND_URL}/my-reports` : "",
+                    actionText: "View Resolved Report",
                 });
             }
         } catch (notificationError) {
