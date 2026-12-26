@@ -1,5 +1,6 @@
 "use client";
 import axios from "axios";
+import {io} from "socket.io-client";
 import {formatCompactCount} from "../../utils/formatCount";
 import {useMemo, useState, useEffect, useRef} from "react";
 import {MapContainer, TileLayer, Marker, Popup} from "react-leaflet";
@@ -13,6 +14,7 @@ import Tasks from "./Tasks";
 import Rewards from "./Rewards";
 import MapView from "./MapView";
 import Placeholder from "./Placeholder";
+import NotificationsView from "../UserHomePage/UserDashBoard/NotificationsView";
 import SectionTitle from "./SectionTitle";
 import Stat from "./Stat";
 import {
@@ -55,37 +57,6 @@ import {
 } from "lucide-react";
 import {useNavigate, useSearchParams} from "react-router-dom";
 
-const notifications = [
-    {
-        title: "New critical report submitted",
-        text: "Plastic waste near Sector 12 park needs review.",
-        time: "8 min ago",
-        type: "critical",
-        unread: true,
-    },
-    {
-        title: "Cleanup completion submitted",
-        text: "USR-2144 uploaded before and after evidence.",
-        time: "24 min ago",
-        type: "success",
-        unread: true,
-    },
-    {
-        title: "AI verification needs review",
-        text: "Report GV-1018 has a 76% match confidence.",
-        time: "1 hr ago",
-        type: "ai",
-        unread: true,
-    },
-    {
-        title: "Cleanup deadline approaching",
-        text: "Task CL-4090 is due in less than 12 hours.",
-        time: "2 hrs ago",
-        type: "clock",
-        unread: false,
-    },
-];
-
 function statusTone(status) {
     if (status === "Critical" || status === "Escalated") return "rose";
     if (status === "Pending Review" || status === "Under Review") return "amber";
@@ -102,7 +73,8 @@ export default function governmentDashboard() {
     const [reportTab, setReportTab] = useState("All");
     const [selectedReport, setSelectedReport] = useState(null);
     const [profileOpen, setProfileOpen] = useState(false);
-    const [readAll, setReadAll] = useState(false);
+    const [notifications, setNotifications] = useState([]);
+    const [notificationsLoading, setNotificationsLoading] = useState(true);
     const [toast, setToast] = useState("");
     const [searchParams] = useSearchParams();
     const initialView = searchParams.get("view") || "dashboard";
@@ -116,6 +88,10 @@ export default function governmentDashboard() {
     const navigate = useNavigate();
     const TotalReports = reportState.length;
     const TotalCleanuptasks = cleanupTasks.length;
+    const unreadCount = useMemo(
+        () => notifications.filter((n) => !n.isRead).length,
+        [notifications]
+    );
     const profileRef = useRef(null);
     const navItems = [
         {id: "dashboard", label: "Dashboard", icon: Activity},
@@ -129,7 +105,7 @@ export default function governmentDashboard() {
         {id: "map", label: "Environmental Map", icon: Globe2},
         {id: "volunteers", label: "Volunteers", icon: Users},
         {id: "rewards", label: "Rewards", icon: Sparkles},
-        {id: "notifications", label: "Notifications", icon: Bell, count: 7},
+        {id: "notifications", label: "Notifications", icon: Bell, count: unreadCount > 0 ? unreadCount : undefined},
         {id: "settings", label: "Settings", icon: Settings},
     ];
     const formatDate = (date) => {
@@ -214,6 +190,95 @@ export default function governmentDashboard() {
     useEffect(() => {
         getUserProfile();
     }, []);
+
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+
+        const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5001";
+
+        const fetchNotifications = async () => {
+            try {
+                setNotificationsLoading(true);
+                const res = await axios.get(`${apiBase}/notifications`, {
+                    headers: {Authorization: `Bearer ${token}`},
+                });
+                setNotifications(Array.isArray(res.data?.notifications) ? res.data.notifications : []);
+            } catch (err) {
+                console.error("Error fetching notifications:", err);
+            } finally {
+                setNotificationsLoading(false);
+            }
+        };
+
+        fetchNotifications();
+
+        const socket = io(apiBase, {
+            auth: {token},
+            withCredentials: true,
+        });
+
+        socket.on("notification:new", (newNotification) => {
+            if (!newNotification?._id) return;
+            setNotifications((prev) =>
+                prev.some((n) => n._id === newNotification._id) ? prev : [newNotification, ...prev]
+            );
+        });
+
+        return () => {
+            socket.disconnect();
+        };
+    }, []);
+
+    const handleMarkNotificationRead = async (id) => {
+        setNotifications((prev) =>
+            prev.map((n) => (n._id === id ? {...n, isRead: true, readAt: new Date().toISOString()} : n))
+        );
+        try {
+            const token = localStorage.getItem("token");
+            const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5001";
+            await axios.patch(
+                `${apiBase}/notifications/${id}/read`,
+                {},
+                {headers: {Authorization: `Bearer ${token}`}}
+            );
+        } catch (err) {
+            console.error("Error marking notification as read:", err);
+        }
+    };
+
+    const handleMarkAllNotificationsRead = async () => {
+        setNotifications((prev) =>
+            prev.map((n) => ({...n, isRead: true, readAt: n.readAt || new Date().toISOString()}))
+        );
+        try {
+            const token = localStorage.getItem("token");
+            const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5001";
+            await axios.patch(
+                `${apiBase}/notifications/read-all`,
+                {},
+                {headers: {Authorization: `Bearer ${token}`}}
+            );
+        } catch (err) {
+            console.error("Error marking all notifications as read:", err);
+        }
+    };
+
+    const handleOpenNotification = (notification) => {
+        const entityType = notification?.relatedEntity?.entityType;
+        const entityId = notification?.relatedEntity?.entityId;
+        if (entityType === "Report" && entityId) {
+            const found = reportState.find((r) => String(r._id) === String(entityId));
+            if (found) {
+                setSelectedReport(found);
+            }
+            chooseNav("reports");
+        } else if (entityType === "CleanupTask") {
+            chooseNav("tasks");
+        } else if (entityType === "Reward") {
+            chooseNav("rewards");
+        }
+    };
     const handleLogout = async () => {
         console.log("logout function started");
         try {
@@ -436,7 +501,9 @@ export default function governmentDashboard() {
                             className="relative rounded-xl p-2.5 text-slate-500 transition hover:bg-white hover:text-emerald-700"
                         >
                             <Bell size={19} />
-                            <span className="absolute right-2 top-2 size-2 rounded-full border-2 border-[#f5f8f7] bg-rose-500" />
+                            {unreadCount > 0 && (
+                                <span className="absolute right-2 top-2 size-2 rounded-full border-2 border-[#f5f8f7] bg-rose-500" />
+                            )}
                         </button>
                         <div className="relative">
                             <button
@@ -481,13 +548,24 @@ export default function governmentDashboard() {
                         <Dashboard
                             setActive={chooseNav}
                             setSelectedReport={setSelectedReport}
-                            setReadAll={setReadAll}
-                            readAll={readAll}
+                            notifications={notifications}
+                            onMarkAsRead={handleMarkNotificationRead}
+                            onMarkAllRead={handleMarkAllNotificationsRead}
+                            onOpenNotification={handleOpenNotification}
                             filteredReports={filteredReports}
                             cleanupTasks={cleanupTasks}
                             reports={reportState}
                             setReportTab={setReportTab}
                             volunteers={volunteers}
+                        />
+                    )}
+                    {active === "notifications" && (
+                        <NotificationsView
+                            notifications={notifications}
+                            loading={notificationsLoading}
+                            onMarkAsRead={handleMarkNotificationRead}
+                            onMarkAllAsRead={handleMarkAllNotificationsRead}
+                            onOpenNotification={handleOpenNotification}
                         />
                     )}
                     {active === "settings" && (
@@ -536,7 +614,10 @@ export default function governmentDashboard() {
                         active !== "reports" &&
                         active !== "tasks" &&
                         active !== "volunteers" &&
-                        active !== "rewards" && <Placeholder active={active} setActive={chooseNav} />}
+                        active !== "rewards" &&
+                        active !== "notifications" &&
+                        active !== "map" &&
+                        active !== "settings" && <Placeholder active={active} setActive={chooseNav} />}
                 </main>
             </div>
 

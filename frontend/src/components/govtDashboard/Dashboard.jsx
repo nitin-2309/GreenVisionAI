@@ -15,35 +15,29 @@ import {
 } from "lucide-react";
 import Badge from "./Badge.jsx";
 
-const notifications = [
-    {
-        title: "Report #R-1023",
-        text: "New report submitted in Indiranagar.",
-        time: "2h ago",
-        type: "critical",
-        unread: true,
-    },
-    {
-        title: "Volunteer Priya Nair",
-        text: "Completed cleanup task in Indiranagar.",
-        time: "5h ago",
-        type: "success",
-        unread: true,
-    },
-    {
-        title: "Report #R-1019",
-        text: "Report resolved in Koramangala.",
-        time: "1d ago",
-        type: "info",
-        unread: false,
-    },
-];
+function formatRelativeTime(dateInput) {
+    if (!dateInput) return "";
+    const date = new Date(dateInput);
+    if (Number.isNaN(date.getTime())) return "";
+
+    const diffMs = Date.now() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins} min${diffMins === 1 ? "" : "s"} ago`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours} hour${diffHours === 1 ? "" : "s"} ago`;
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays < 7) return `${diffDays} day${diffDays === 1 ? "" : "s"} ago`;
+    return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
 
 export default function Dashboard({
     setActive,
     setSelectedReport,
-    setReadAll,
-    readAll,
+    notifications = [],
+    onMarkAsRead,
+    onMarkAllRead,
+    onOpenNotification,
     filteredReports = [],
     cleanupTasks = [],
     reports = [],
@@ -255,7 +249,7 @@ export default function Dashboard({
                         </div>
 
                         <button
-                            onClick={() => setReadAll(true)}
+                            onClick={() => onMarkAllRead?.()}
                             className="text-xs font-bold text-emerald-700 hover:underline"
                         >
                             Mark all read
@@ -263,40 +257,65 @@ export default function Dashboard({
                     </div>
 
                     <div className="mt-4 flex flex-col">
-                        {notifications.slice(0, 3).map((item) => (
-                            <div
-                                key={item.title}
-                                className={`flex gap-3 border-b border-slate-100 py-3 last:border-0 ${
-                                    readAll ? "opacity-60" : ""
-                                }`}
-                            >
-                                <div
-                                    className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg ${
-                                        item.type === "critical"
-                                            ? "bg-rose-50 text-rose-600"
-                                            : item.type === "success"
-                                            ? "bg-emerald-50 text-emerald-600"
-                                            : "bg-sky-50 text-sky-600"
-                                    }`}
-                                >
-                                    <Bell size={13} />
-                                </div>
+                        {notifications.length === 0 ? (
+                            <p className="py-6 text-center text-xs text-slate-400">No notifications yet</p>
+                        ) : (
+                            notifications.slice(0, 3).map((item) => {
+                                const unread = !item.isRead;
+                                const isAlert =
+                                    item.type?.includes("REJECTED") ||
+                                    item.type?.includes("ESCALATED") ||
+                                    item.type?.includes("OVERDUE");
+                                const isSuccess =
+                                    item.type?.includes("APPROVED") ||
+                                    item.type?.includes("RESOLVED") ||
+                                    item.type?.includes("CREDITED");
 
-                                <div className="min-w-0">
-                                    <div className="flex items-center gap-2">
-                                        <p className="truncate text-xs font-bold">{item.title}</p>
+                                return (
+                                    <button
+                                        key={item._id}
+                                        type="button"
+                                        onClick={() => {
+                                            if (unread) onMarkAsRead?.(item._id);
+                                            onOpenNotification?.(item);
+                                        }}
+                                        className={`flex w-full gap-3 border-b border-slate-100 py-3 text-left transition last:border-0 hover:bg-slate-50/60 ${
+                                            unread ? "" : "opacity-65"
+                                        }`}
+                                    >
+                                        <div
+                                            className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg ${
+                                                isAlert
+                                                    ? "bg-rose-50 text-rose-600"
+                                                    : isSuccess
+                                                    ? "bg-emerald-50 text-emerald-600"
+                                                    : "bg-sky-50 text-sky-600"
+                                            }`}
+                                        >
+                                            <Bell size={13} />
+                                        </div>
 
-                                        {item.unread && !readAll && (
-                                            <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
-                                        )}
-                                    </div>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-2">
+                                                <p className="truncate text-xs font-bold">{item.title}</p>
 
-                                    <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500">{item.text}</p>
+                                                {unread && (
+                                                    <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
+                                                )}
+                                            </div>
 
-                                    <p className="mt-1 text-[10px] text-slate-400">{item.time}</p>
-                                </div>
-                            </div>
-                        ))}
+                                            <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500">
+                                                {item.message}
+                                            </p>
+
+                                            <p className="mt-1 text-[10px] text-slate-400">
+                                                {formatRelativeTime(item.createdAt)}
+                                            </p>
+                                        </div>
+                                    </button>
+                                );
+                            })
+                        )}
                     </div>
                 </section>
             </div>

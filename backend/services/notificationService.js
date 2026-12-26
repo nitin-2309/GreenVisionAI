@@ -1,23 +1,14 @@
 const Notification = require("../models/Notification");
+const User = require("../models/User");
 
 const createNotification = async (io, notificationData) => {
   try {
-    console.log("1. Creating notification...");
-    console.log("Notification data:", notificationData);
-
-    // Save notification in MongoDB
     const notification = await Notification.create(notificationData);
 
-    console.log("2. Notification saved:", notification._id);
-
-    // Emit real-time notification
-    const recipientRoom = `user:${notification.recipient.toString()}`;
-
-    console.log("3. Emitting to room:", recipientRoom);
-
-    io.to(recipientRoom).emit("notification:new", notification.toObject());
-
-    console.log("4. Notification process completed!");
+    if (io && notification.recipient) {
+      const recipientRoom = `user:${notification.recipient.toString()}`;
+      io.to(recipientRoom).emit("notification:new", notification.toObject());
+    }
 
     return notification;
   } catch (error) {
@@ -26,4 +17,27 @@ const createNotification = async (io, notificationData) => {
   }
 };
 
-module.exports = { createNotification };
+const notifyUsersByRole = async (io, role, notificationData) => {
+  try {
+    const users = await User.find({ role }).select("_id").lean();
+    if (!users.length) return [];
+
+    const results = await Promise.allSettled(
+      users.map((user) =>
+        createNotification(io, {
+          ...notificationData,
+          recipient: user._id,
+        })
+      )
+    );
+
+    return results
+      .filter((r) => r.status === "fulfilled")
+      .map((r) => r.value);
+  } catch (error) {
+    console.error("NOTIFY USERS BY ROLE ERROR:", error);
+    return [];
+  }
+};
+
+module.exports = { createNotification, notifyUsersByRole };

@@ -7,6 +7,7 @@ const {analyzeImageController} = require("./visionController.js");
 const sendEmail = require("../utils/sendEmail");
 const reporSubmittedTemplate = require("../templates/reportSubmittedReportTemplate");
 const newReportAdminTemplate = require("../templates/newReportAdminTemplate");
+const {createNotification, notifyUsersByRole} = require("../services/notificationService");
 const analyzeReport = async (req, res) => {
     try {
         const {description} = req.body;
@@ -120,6 +121,32 @@ const createReport = async (req, res) => {
         } catch (emailError) {
             console.error("Report submission email failed:", emailError.message);
         }
+        try {
+            const io = req.app.get("io");
+            await createNotification(io, {
+                recipient: req.user.id,
+                sender: req.user.id,
+                type: "REPORT_SUBMITTED",
+                title: "Report Submitted",
+                message: `Your environmental report at ${report.location?.address || "your location"} has been submitted for review.`,
+                relatedEntity: {
+                    entityType: "Report",
+                    entityId: report._id,
+                },
+            });
+            await notifyUsersByRole(io, "government", {
+                sender: req.user.id,
+                type: "REPORT_SUBMITTED",
+                title: "New Environmental Report",
+                message: `A new ${report.priority || "Medium"} priority report was submitted at ${report.location?.address || "a reported location"}.`,
+                relatedEntity: {
+                    entityType: "Report",
+                    entityId: report._id,
+                },
+            });
+        } catch (notificationError) {
+            console.error("Report submission notification failed:", notificationError.message);
+        }
         return res.status(200).json({
             success: true,
             message: "Report created successfully!",
@@ -224,7 +251,22 @@ const sendEscalationReport = async (req, res) => {
         });
 
         await sendEmail(process.env.MUNICIPAL_CORPORATION_EMAIL, subject, html);
-            return res.status(200).json({
+        try {
+            const io = req.app.get("io");
+            await notifyUsersByRole(io, "government", {
+                sender: req.user?.id || null,
+                type: "REPORT_ESCALATED",
+                title: "Report Escalated",
+                message: `Report at ${report.location?.address || "reported location"} has been escalated for manual review.`,
+                relatedEntity: {
+                    entityType: "Report",
+                    entityId: report._id,
+                },
+            });
+        } catch (notificationError) {
+            console.error("Escalation notification failed:", notificationError.message);
+        }
+        return res.status(200).json({
             success: true,
             message: "Escalation email sent successfully",
         });
