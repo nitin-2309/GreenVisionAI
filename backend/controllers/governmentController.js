@@ -1,6 +1,6 @@
 const Report = require("../models/Report.js");
 const User = require("../models/User.js");
-const {createNotification} = require("../services/notificationService.js");
+const {createNotification, notifyUsersByRole, sendNotificationEmailForUser} = require("../services/notificationService.js");
 const sendEmail = require("../utils/sendEmail");
 
 const reportApprovedTemplate = require("../templates/reportApprovedTemplate");
@@ -163,6 +163,15 @@ const rejectReport = async (req, res) => {
                     entityId: report._id,
                 },
             });
+            if (!reason && report.userId) {
+                await sendNotificationEmailForUser(report.userId, {
+                    type: "REPORT_REJECTED",
+                    title: "Report Rejected",
+                    message: "Your environmental report was rejected.",
+                    actionUrl: process.env.FRONTEND_URL ? `${process.env.FRONTEND_URL}/my-reports` : "",
+                    actionText: "View My Reports",
+                });
+            }
         } catch (notificationError) {
             console.error("Report rejection notification failed:", notificationError.message);
         }
@@ -351,18 +360,37 @@ const escalateReport = async (req, res) => {
         try {
             const io = req.app.get("io");
             if (report.userId) {
+                const escalationTitle = "Report Escalated";
+                const escalationMessage = `Your report has been escalated to ${escalatedTo}: ${escalateReason}`;
                 await createNotification(io, {
                     recipient: report.userId,
                     sender: req.user.id,
                     type: "REPORT_ESCALATED",
-                    title: "Report Escalated",
-                    message: `Your report has been escalated to ${escalatedTo}: ${escalateReason}`,
+                    title: escalationTitle,
+                    message: escalationMessage,
                     relatedEntity: {
                         entityType: "Report",
                         entityId: report._id,
                     },
                 });
+                await sendNotificationEmailForUser(report.userId, {
+                    type: "REPORT_ESCALATED",
+                    title: escalationTitle,
+                    message: escalationMessage,
+                    actionUrl: process.env.FRONTEND_URL ? `${process.env.FRONTEND_URL}/my-reports` : "",
+                    actionText: "View Report",
+                });
             }
+            await notifyUsersByRole(io, "government", {
+                sender: req.user.id,
+                type: "REPORT_ESCALATED",
+                title: "Report Escalated",
+                message: `Report at ${report.location?.address || "reported location"} was escalated to ${escalatedTo}: ${escalateReason}`,
+                relatedEntity: {
+                    entityType: "Report",
+                    entityId: report._id,
+                },
+            });
         } catch (notificationError) {
             console.error("Report escalation notification failed:", notificationError.message);
         }
@@ -501,17 +529,29 @@ const assignReport = async (req, res) => {
         }
         try {
             const io = req.app.get("io");
+            const title = previousOfficerId ? "Report Reassigned to You" : "Report Assigned to You";
+            const message = `Report at ${report.location?.address || "reported location"} (${department}) has been assigned to you.`;
             await createNotification(io, {
                 recipient: officerId,
                 sender: req.user.id,
                 type: "REPORT_REASSIGNED",
-                title: previousOfficerId ? "Report Reassigned to You" : "Report Assigned to You",
-                message: `Report at ${report.location?.address || "reported location"} (${department}) has been assigned to you.`,
+                title,
+                message,
                 relatedEntity: {
                     entityType: "Report",
                     entityId: report._id,
                 },
             });
+            const sentReassignEmail = previousOfficerId && previousOfficerId.toString() !== officerId.toString();
+            if (!sentReassignEmail) {
+                await sendNotificationEmailForUser(officer, {
+                    type: "REPORT_REASSIGNED",
+                    title,
+                    message,
+                    actionUrl: process.env.FRONTEND_URL ? `${process.env.FRONTEND_URL}/government-page` : "",
+                    actionText: "Open Government Dashboard",
+                });
+            }
         } catch (notificationError) {
             console.error("Report assignment notification failed:", notificationError.message);
         }
