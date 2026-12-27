@@ -214,15 +214,7 @@ export default function Login() {
             }}
             className="hidden lg:flex lg:flex-col"
           >
-            <a href="/" className="flex items-center gap-2.5">
-              <span className="gradient-primary flex h-10 w-10 items-center justify-center rounded-xl shadow-soft">
-                <Leaf className="h-5 w-5 text-primary-foreground" />
-              </span>
-
-              <span className="font-display text-xl font-bold tracking-tight text-foreground">
-                GreenVision <span className="text-primary">AI</span>
-              </span>
-            </a>
+           
 
             <h1 className="mt-10 text-4xl leading-tight font-bold text-foreground xl:text-5xl">
               Welcome{" "}
