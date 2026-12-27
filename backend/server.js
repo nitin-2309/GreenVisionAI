@@ -15,11 +15,7 @@ app.use(express.json());
 app.use(express.urlencoded({extended: true}));
 app.use(cookieParser());
 
-const allowedOrigins = [
-    "http://localhost:5173",
-    "https://greenvisionai.vercel.app",
-    "https://greenvisionai-git-main-kadiyanjatin99-7994s-projects.vercel.app",
-];
+const allowedOrigins = process.env.FRONTEND_URL.split(",").map((origin) => origin.trim());
 
 app.use(
     cors({
