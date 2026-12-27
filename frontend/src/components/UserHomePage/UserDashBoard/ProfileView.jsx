@@ -136,7 +136,7 @@ export default function ProfileView({setLogout, user, setUser}) {
 
             formData.append("profilePicture", selectedFile);
 
-            const response = await axios.patch("http://localhost:5001/update-profile-picture", formData, {
+            const response = await axios.patch(`${import.meta.env.VITE_API_URL || "http://localhost:5001"}/update-profile-picture`, formData, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
@@ -210,7 +210,7 @@ export default function ProfileView({setLogout, user, setUser}) {
             }
 
             const response = await axios.patch(
-                "http://localhost:5001/update-user",
+                `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/update-user`,
                 {
                     name: form.name.trim(),
                     email: form.email.trim(),

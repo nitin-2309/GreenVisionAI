@@ -133,7 +133,7 @@ export default function governmentDashboard() {
                 return;
             }
 
-            const response = await axios.get("http://localhost:5001/volunteerProfile/all", {
+            const response = await axios.get(`${import.meta.env.VITE_API_URL || "http://localhost:5001"}/volunteerProfile/all`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
@@ -162,7 +162,7 @@ export default function governmentDashboard() {
     const getUserProfile = async (req, res) => {
         try {
             const token = localStorage.getItem("token");
-            const response = await axios.get("http://localhost:5001/me", {
+            const response = await axios.get(`${import.meta.env.VITE_API_URL || "http://localhost:5001"}/me`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
@@ -303,7 +303,7 @@ export default function governmentDashboard() {
     const getAllCleanups = async () => {
         // console.log("nikku doing work");
         const token = localStorage.getItem("token");
-        const response = await axios.get("http://localhost:5001/volunteer/clean-up-tasks", {
+        const response = await axios.get(`${import.meta.env.VITE_API_URL || "http://localhost:5001"}/volunteer/clean-up-tasks`, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },
@@ -316,7 +316,7 @@ export default function governmentDashboard() {
         try {
             const token = localStorage.getItem("token");
 
-            const response = await axios.get("http://localhost:5001/reports/get-reports", {
+            const response = await axios.get(`${import.meta.env.VITE_API_URL || "http://localhost:5001"}/reports/get-reports`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
@@ -369,7 +369,7 @@ export default function governmentDashboard() {
             const token = localStorage.getItem("token");
             console.log("report approve function is running");
             const response = await axios.patch(
-                `http://localhost:5001/government/report/${reportId}/approve`,
+                `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/government/report/${reportId}/approve`,
                 {},
                 {
                     headers: {Authorization: `Bearer ${token}`},

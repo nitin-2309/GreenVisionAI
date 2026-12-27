@@ -6,7 +6,7 @@ import {MapPin, X, Sparkles, Users, CalendarDays, RefreshCw} from "lucide-react"
 import SectionTitle from "./SectionTitle";
 import Badge from "./Badge";
 
-const API = "http://localhost:5001/volunteer";
+const API = `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/volunteer`;
 
 const tabs = [
     {label: "Available", value: "Available"},

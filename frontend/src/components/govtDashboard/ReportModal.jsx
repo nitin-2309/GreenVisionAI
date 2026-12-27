@@ -25,7 +25,7 @@ export default function ReportModal({report, onClose, onTask, onApprove, onRejec
             const token = localStorage.getItem("token");
 
             await axios.post(
-                `http://localhost:5001/reports/${report._id}/escalate-email`,
+                `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/reports/${report._id}/escalate-email`,
                 {},
                 {
                     headers: {
@@ -35,7 +35,7 @@ export default function ReportModal({report, onClose, onTask, onApprove, onRejec
             );
 
             await axios.patch(
-                `http://localhost:5001/volunteer/reports/${report._id}/status`,
+                `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/volunteer/reports/${report._id}/status`,
                 {
                     status: "Escalated",
                 },
@@ -70,7 +70,7 @@ export default function ReportModal({report, onClose, onTask, onApprove, onRejec
             const token = localStorage.getItem("token");
 
             const response = await axios.patch(
-                `http://localhost:5001/government/report/${report._id}/reject`,
+                `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/government/report/${report._id}/reject`,
                 {
                     reason: rejectionReason.trim(),
                 },

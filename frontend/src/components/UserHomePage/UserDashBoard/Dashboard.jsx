@@ -72,7 +72,7 @@ export default function UserDashboard() {
                     return;
                 }
 
-                const response = await axios.get("http://localhost:5001/reports/my-reports", {
+                const response = await axios.get(`${import.meta.env.VITE_API_URL || "http://localhost:5001"}/reports/my-reports`, {
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },
@@ -102,7 +102,7 @@ export default function UserDashboard() {
                     return;
                 }
 
-                const response = await axios.get("http://localhost:5001/me", {
+                const response = await axios.get(`${import.meta.env.VITE_API_URL || "http://localhost:5001"}/me`, {
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },

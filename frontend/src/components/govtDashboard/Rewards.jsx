@@ -31,7 +31,7 @@ import Stat from "./Stat";
 import Card from "./Card";
 import Badge from "./Badge";
 
-const API_URL = "http://localhost:5001/rewards";
+const API_URL = `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/rewards`;
 
 const formatNumber = (value = 0) => Number(value || 0).toLocaleString("en-IN");
 

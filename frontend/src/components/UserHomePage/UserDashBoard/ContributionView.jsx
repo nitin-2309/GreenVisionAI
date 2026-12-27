@@ -3,7 +3,7 @@ import axios from "axios";
 import {Star, Trophy, Medal, Users, RefreshCw} from "lucide-react";
 import SectionTitle from "./SectionTitle";
 
-const API_URL = "http://localhost:5001/rewards";
+const API_URL = `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/rewards`;
 
 export default function ContributionView({user}) {
     const [rewards, setRewards] = useState(null);

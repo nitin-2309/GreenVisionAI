@@ -2,7 +2,7 @@ import {useEffect, useState} from "react";
 import axios from "axios";
 import {ClipboardList, CalendarDays, Coins, CheckCircle2, Clock, AlertCircle, Leaf, RefreshCw} from "lucide-react";
 
-const API_URL = "http://localhost:5001/volunteer";
+const API_URL = `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/volunteer`;
 
 export default function CleanupPanel({report}) {
     const [tasks, setTasks] = useState([]);

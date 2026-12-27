@@ -259,7 +259,7 @@ const handleGoogleError = (message) => {
       }
 
       const response = await axios.post(
-        "http://localhost:5001/signup",
+        `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/signup`,
         formData
       );
 

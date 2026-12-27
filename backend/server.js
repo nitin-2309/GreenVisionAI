@@ -15,9 +15,14 @@ app.use(express.json());
 app.use(express.urlencoded({extended: true}));
 app.use(cookieParser());
 
+const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
 app.use(
     cors({
-        origin: ["http://localhost:5173"],
+        origin: allowedOrigins,
         methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
         credentials: true,
     })
@@ -44,6 +49,11 @@ const io = initializeSocket(server);
 
 // Make Socket.IO accessible inside controllers
 app.set("io", io);
+
+// Health check
+app.get("/health", (req, res) => {
+    res.status(200).json({status: "ok"});
+});
 
 // Register routes
 app.use("/", authRoutes);

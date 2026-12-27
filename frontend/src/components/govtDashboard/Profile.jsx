@@ -8,7 +8,7 @@ export default function Profile({profile, setProfile, notify, chooseNav}) {
         totalTasksPublished: 0,
     });
     const API = axios.create({
-        baseURL: "http://localhost:5001",
+        baseURL: `${import.meta.env.VITE_API_URL || "http://localhost:5001"}`,
     });
     const [draft, setDraft] = useState({
         name: profile.name,
@@ -55,7 +55,7 @@ export default function Profile({profile, setProfile, notify, chooseNav}) {
         try {
             const token = localStorage.getItem("token");
             const response = await axios.patch(
-                "http://localhost:5001/update-user",
+                `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/update-user`,
                 {
                     name: draft.name,
                     city: draft.city,
