@@ -15,16 +15,24 @@ app.use(express.json());
 app.use(express.urlencoded({extended: true}));
 app.use(cookieParser());
 
-const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+const allowedOrigins = [
+    "http://localhost:5173",
+    "https://greenvisionai.vercel.app",
+    "https://greenvisionai-git-main-kadiyanjatin99-7994s-projects.vercel.app",
+];
 
 app.use(
     cors({
-        origin: allowedOrigins,
-        methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+        origin: function (origin, callback) {
+            if (!origin || allowedOrigins.includes(origin)) {
+                callback(null, true);
+            } else {
+                callback(new Error("Not allowed by CORS"));
+            }
+        },
         credentials: true,
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization"],
     })
 );
 
