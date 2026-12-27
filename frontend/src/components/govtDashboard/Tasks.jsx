@@ -315,6 +315,7 @@ function GovernmentReviewResult({completion}) {
 function TaskReviewModal({task, onClose, onAction, loading}) {
     const [rejectionReason, setRejectionReason] = useState("");
     const [manualReviewReason, setManualReviewReason] = useState("");
+    const [validationError, setValidationError] = useState("");
 
     if (!task) return null;
 
@@ -557,11 +558,24 @@ function TaskReviewModal({task, onClose, onAction, loading}) {
 
                                 <textarea
                                     value={rejectionReason}
-                                    onChange={(event) => setRejectionReason(event.target.value)}
+                                    onChange={(event) => {
+                                        setRejectionReason(event.target.value);
+                                        if (validationError) setValidationError("");
+                                    }}
                                     rows={3}
                                     placeholder="Explain why this completion is being rejected..."
-                                    className="w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none transition focus:border-red-400 focus:ring-2 focus:ring-red-100"
+                                    className={`w-full resize-none rounded-xl border bg-white p-3 text-sm outline-none transition focus:ring-2 ${
+                                        validationError
+                                            ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                                            : "border-slate-200 focus:border-red-400 focus:ring-red-100"
+                                    }`}
                                 />
+                                {validationError && (
+                                    <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-red-600">
+                                        <AlertTriangle size={14} />
+                                        {validationError}
+                                    </p>
+                                )}
                             </section>
                         </>
                     )}
@@ -591,10 +605,11 @@ function TaskReviewModal({task, onClose, onAction, loading}) {
                             <button
                                 onClick={() => {
                                     if (!rejectionReason.trim()) {
-                                        alert("Please provide a rejection reason.");
+                                        setValidationError("Please provide a rejection reason before rejecting.");
                                         return;
                                     }
 
+                                    setValidationError("");
                                     onAction("reject", task._id, rejectionReason.trim());
                                 }}
                                 disabled={loading}
@@ -620,6 +635,100 @@ function TaskReviewModal({task, onClose, onAction, loading}) {
     );
 }
 
+function TaskActionResultModal({result, onClose}) {
+    if (!result) return null;
+
+    const tone =
+        result.type === "success"
+            ? {
+                  headerBg: "bg-[#073b35]",
+                  iconBg: "bg-emerald-400/20 text-emerald-200",
+                  badgeBg: "bg-emerald-500/20 text-emerald-100",
+                  buttonBg: "bg-[#073b35] hover:bg-[#0a5148]",
+                  Icon: CheckCircle,
+              }
+            : result.type === "warning"
+            ? {
+                  headerBg: "bg-amber-700",
+                  iconBg: "bg-amber-400/20 text-amber-100",
+                  badgeBg: "bg-amber-500/20 text-amber-100",
+                  buttonBg: "bg-amber-600 hover:bg-amber-700",
+                  Icon: Clock,
+              }
+            : {
+                  headerBg: "bg-rose-700",
+                  iconBg: "bg-rose-400/20 text-rose-100",
+                  badgeBg: "bg-rose-500/20 text-rose-100",
+                  buttonBg: "bg-rose-600 hover:bg-rose-700",
+                  Icon: result.type === "rejected" ? XCircle : AlertTriangle,
+              };
+
+    const StatusIcon = tone.Icon;
+
+    return (
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+            onClick={onClose}
+        >
+            <div
+                className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+                onClick={(event) => event.stopPropagation()}
+            >
+                <div className={`${tone.headerBg} px-6 py-6 text-white`}>
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className={`flex size-12 items-center justify-center rounded-2xl ${tone.iconBg}`}>
+                                <StatusIcon size={24} />
+                            </div>
+                            <div>
+                                <span
+                                    className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${tone.badgeBg}`}
+                                >
+                                    {result.badge}
+                                </span>
+                                <h3 className="mt-1.5 text-lg font-extrabold leading-tight">{result.title}</h3>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="rounded-xl p-1.5 text-white/70 transition hover:bg-white/10 hover:text-white"
+                            aria-label="Close confirmation"
+                        >
+                            <X size={18} />
+                        </button>
+                    </div>
+                </div>
+
+                <div className="p-6">
+                    <p className="text-sm leading-6 text-slate-600">{result.message}</p>
+
+                    {Array.isArray(result.meta) && result.meta.length > 0 && (
+                        <div className="mt-4 space-y-2 rounded-2xl border border-slate-100 bg-slate-50 p-4">
+                            {result.meta.map((item) => (
+                                <div key={item.label} className="flex items-center justify-between gap-3 text-xs">
+                                    <span className="font-semibold text-slate-400">{item.label}</span>
+                                    <span className="font-bold text-slate-700">{item.value}</span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    <div className="mt-6 flex justify-end">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-sm transition ${tone.buttonBg}`}
+                        >
+                            Done
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function Tasks({cleanupTasks = [], onRefresh, report = null, onReportConsumed}) {
     const [taskFilter, setTaskFilter] = useState("All");
     const [selectedTask, setSelectedTask] = useState(null);
@@ -629,6 +738,7 @@ export default function Tasks({cleanupTasks = [], onRefresh, report = null, onRe
     const [error, setError] = useState("");
     const [createModalOpen, setCreateModalOpen] = useState(false);
     const [creatingTask, setCreatingTask] = useState(false);
+    const [actionResult, setActionResult] = useState(null);
 
     // When a government officer chooses "Create task" from a report,
     // open this component's modal with that report preselected.
@@ -691,15 +801,32 @@ export default function Tasks({cleanupTasks = [], onRefresh, report = null, onRe
             setCreatingTask(false);
         }
     };
-    const handleTaskCreated = async () => {
+    const handleTaskCreated = async (createdResponse) => {
         try {
             if (onRefresh) {
                 await onRefresh();
             }
+            const createdTask = createdResponse?.cleanupTask;
             setCreateModalOpen(false);
             onReportConsumed?.();
             setError("");
-            alert("Cleanup task created successfully.");
+            setActionResult({
+                type: "success",
+                badge: "Task Created",
+                title: "Cleanup Task Created Successfully",
+                message:
+                    "The cleanup task is now live for volunteers, and the citizen has been notified via in-app notification and email.",
+                meta: [
+                    ...(createdTask?._id ? [{label: "Task ID", value: createdTask._id}] : []),
+                    ...(createdTask?.reward?.amount != null
+                        ? [{label: "Reward", value: `${createdTask.reward.amount} pts`}]
+                        : []),
+                    ...(createdTask?.deadline
+                        ? [{label: "Deadline", value: formatDate(createdTask.deadline)}]
+                        : []),
+                    {label: "Status", value: createdTask?.status || "Available"},
+                ],
+            });
         } catch (err) {
             console.error("Task created, but refresh failed:", err);
             setError("Task was created, but the task list could not be refreshed. Please use Refresh.");
@@ -755,7 +882,41 @@ export default function Tasks({cleanupTasks = [], onRefresh, report = null, onRe
 
             setSelectedTask(null);
 
-            alert(response.data.message || "Task updated successfully.");
+            const resultMeta = [
+                {label: "Task ID", value: updatedTask?._id || taskId},
+                {label: "Status", value: updatedTask?.status || newStatus},
+                ...(updatedTask?.volunteer?.name
+                    ? [{label: "Volunteer", value: updatedTask.volunteer.name}]
+                    : []),
+            ];
+
+            if (action === "approve") {
+                setActionResult({
+                    type: "success",
+                    badge: "Cleanup Approved",
+                    title: "Cleanup Task Approved Successfully",
+                    message:
+                        response.data.message ||
+                        "Volunteer reward points have been credited and both the volunteer and citizen have been notified.",
+                    meta: resultMeta,
+                });
+            } else if (action === "manual") {
+                setActionResult({
+                    type: "warning",
+                    badge: "Manual Review",
+                    title: "Task Sent for Manual Review",
+                    message: response.data.message || "The task has been moved to manual review.",
+                    meta: resultMeta,
+                });
+            } else {
+                setActionResult({
+                    type: "rejected",
+                    badge: "Task Rejected",
+                    title: "Cleanup Submission Rejected",
+                    message: response.data.message || "The cleanup submission was rejected and the volunteer has been notified.",
+                    meta: resultMeta,
+                });
+            }
 
             await refreshTasks();
         } catch (err) {
@@ -765,7 +926,12 @@ export default function Tasks({cleanupTasks = [], onRefresh, report = null, onRe
                 err.response?.data?.message || err.message || "Something went wrong while reviewing this task.";
 
             setError(message);
-            alert(message);
+            setActionResult({
+                type: "error",
+                badge: "Action Failed",
+                title: "Unable to Update Cleanup Task",
+                message,
+            });
         } finally {
             setLoading(false);
         }
@@ -1027,6 +1193,9 @@ export default function Tasks({cleanupTasks = [], onRefresh, report = null, onRe
                     loading={loading}
                 />
             )}
+
+            {/* Action result confirmation modal */}
+            <TaskActionResultModal result={actionResult} onClose={() => setActionResult(null)} />
         </div>
     );
 }

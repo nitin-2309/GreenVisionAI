@@ -14,8 +14,17 @@ export default function ReportCard({report, onReview, onTask, formatDate}) {
     const latitude = report.location?.latitude;
     const longitude = report.location?.longitude;
 
+    const cardToneClass =
+        report.status === "Rejected"
+            ? "border-rose-200/80 bg-rose-50/55"
+            : report.status === "Approved"
+            ? "border-emerald-200/80 bg-emerald-50/55"
+            : "border-slate-200/80 bg-white";
+
     return (
-        <article className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/30 transition hover:-translate-y-0.5 hover:shadow-md">
+        <article
+            className={`overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/30 transition hover:-translate-y-0.5 hover:shadow-md ${cardToneClass}`}
+        >
             <div className="relative h-44">
                 <img
                     src={report.imageUrl || "/placeholder-image.png"}
