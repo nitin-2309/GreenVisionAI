@@ -50,6 +50,8 @@ const approveReport = async (req, res) => {
         report.status = "Approved";
         report.approvedBy = req.user.id;
         report.approvedAt = new Date();
+        report.reviewedBy = req.user.id;
+        report.reviewedAt = new Date();
 
         await report.save();
         try {
@@ -130,6 +132,8 @@ const rejectReport = async (req, res) => {
         }
         report.status = "Rejected";
         report.rejectionReason = reason;
+        report.reviewedBy = req.user.id;
+        report.reviewedAt = new Date();
         await report.save();
         try {
             if (report.userId?.email && reason) {
@@ -356,6 +360,8 @@ const escalateReport = async (req, res) => {
         report.escalatedTo = escalatedTo;
         report.escalatedBy = req.user.id;
         report.escalatedAt = Date.now();
+        report.reviewedBy = req.user.id;
+        report.reviewedAt = new Date();
         await report.save();
         try {
             const io = req.app.get("io");
@@ -608,6 +614,8 @@ const updateReportStatus = async (req, res) => {
         }
 
         report.status = status;
+        report.reviewedBy = req.user.id;
+        report.reviewedAt = new Date();
 
         await report.save();
 

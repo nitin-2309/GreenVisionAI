@@ -1,62 +1,74 @@
-import {useState} from "react";
-import {MapPin, Mail, Phone, Save} from "lucide-react";
+import {useEffect, useState} from "react";
+import {MapPin, Mail, Phone, Save, RefreshCw} from "lucide-react";
 import axios from "axios";
-import {useEffect} from "react";
 import BackButton from "../common/BackButton";
-export default function Profile({profile, setProfile, notify, chooseNav, onBack}) {
-    const [stats, setStats] = useState({
-        totalReportsReviewed: 0,
-        totalTasksPublished: 0,
-    });
-    const API = axios.create({
-        baseURL: `${import.meta.env.VITE_API_URL || "http://localhost:5001"}`,
-    });
+
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001";
+
+export default function Profile({profile, setProfile, notify, chooseNav, onBack, reportsCount = 0, tasksCount = 0}) {
+    const [stats, setStats] = useState(null);
+    const [statsLoading, setStatsLoading] = useState(true);
+    const [statsError, setStatsError] = useState("");
+
     const [draft, setDraft] = useState({
-        name: profile.name,
-
-        city: profile.location?.city,
-        email: profile.email,
-        phone: profile.phone,
+        name: profile?.name || "",
+        city: profile?.location?.city || "",
+        email: profile?.email || "",
+        phone: profile?.phone || "",
     });
-    const getGovernmentStats = async () => {
-        try {
-            const token = localStorage.getItem("token");
 
-            const response = await API.get("/volunteer/govt-officer-stats", {
+    useEffect(() => {
+        if (!profile) return;
+        setDraft({
+            name: profile.name || "",
+            city: profile.location?.city || "",
+            email: profile.email || "",
+            phone: profile.phone || "",
+        });
+    }, [profile]);
+
+    const fetchOfficerStats = async () => {
+        const token = localStorage.getItem("token");
+        if (!token) {
+            setStatsError("Authentication token missing.");
+            setStatsLoading(false);
+            return;
+        }
+
+        try {
+            setStatsError("");
+            const response = await axios.get(`${API_BASE}/volunteer/govt-officer-stats`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
             });
 
-            return response.data.stats;
+            if (!response.data?.success || !response.data?.stats) {
+                throw new Error(response.data?.message || "Invalid statistics response.");
+            }
+
+            setStats(response.data.stats);
         } catch (error) {
             console.error("Failed to fetch government statistics:", error.response?.data || error.message);
-
-            throw error;
+            setStatsError(error.response?.data?.message || "Unable to load profile statistics.");
+        } finally {
+            setStatsLoading(false);
         }
     };
 
     useEffect(() => {
-        const fetchOfficerStats = async () => {
-            try {
-                const data = await getGovernmentStats();
-                setStats(data);
-            } catch (error) {
-                console.error("Failed to fetch officer stats:", error);
-            }
-        };
-
+        setStatsLoading(true);
         fetchOfficerStats();
 
         const interval = setInterval(fetchOfficerStats, 30000);
-
         return () => clearInterval(interval);
-    }, []);
+    }, [reportsCount, tasksCount]);
+
     const saveNewProfile = async () => {
         try {
             const token = localStorage.getItem("token");
             const response = await axios.patch(
-                `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/update-user`,
+                `${API_BASE}/update-user`,
                 {
                     name: draft.name,
                     city: draft.city,
@@ -70,13 +82,11 @@ export default function Profile({profile, setProfile, notify, chooseNav, onBack}
                 }
             );
             const updatedUser = response.data.user;
-            console.log(response.data);
             setDraft({
-                name: updatedUser.name,
-                role: updatedUser.role,
+                name: updatedUser.name || "",
                 city: updatedUser.location?.city || "",
-                email: updatedUser.email,
-                phone: updatedUser.phone,
+                email: updatedUser.email || "",
+                phone: updatedUser.phone || "",
             });
             setProfile(updatedUser);
             notify("Profile Updated Successfully");
@@ -98,39 +108,67 @@ export default function Profile({profile, setProfile, notify, chooseNav, onBack}
                     <div className="flex size-20 items-center justify-center rounded-3xl bg-primary text-2xl font-bold text-primary-foreground">
                         {profile?.name?.charAt(0).toUpperCase() || "GO"}
                     </div>
-                    <h2 className="mt-5 text-2xl font-bold">{draft.name}</h2>
+                    <h2 className="mt-5 text-2xl font-bold">{draft.name || "Government Officer"}</h2>
 
                     <div className="mt-6 flex flex-col gap-3 text-sm">
                         <p>
                             <MapPin className="mr-2 inline text-primary" size={16} />
-                            {draft.city}
+                            {draft.city || "Not set"}
                         </p>
                         <p>
                             <Mail className="mr-2 inline text-primary" size={16} />
-                            {draft.email}
+                            {draft.email || "Not set"}
                         </p>
                         <p>
                             <Phone className="mr-2 inline text-primary" size={16} />
-                            {draft.phone}
+                            {draft.phone || "Not set"}
                         </p>
                     </div>
-                    <div className="mt-6 grid grid-cols-2 gap-3">
-                        <div className="rounded-xl bg-muted p-3">
-                            <p className="text-xs text-muted-foreground">Reports reviewed</p>
-                            <b className="text-xl">{stats.totalReportsReviewed ?? 0}</b>
-                        </div>
 
-                        <div className="rounded-xl bg-muted p-3">
-                            <p className="text-xs text-muted-foreground">Tasks published</p>
-                            <b className="text-xl">{stats.totalTasksPublished ?? 0}</b>
+                    {statsLoading && !stats ? (
+                        <div className="mt-6 grid grid-cols-3 gap-3">
+                            {[1, 2, 3].map((item) => (
+                                <div key={item} className="h-16 animate-pulse rounded-xl bg-muted" />
+                            ))}
                         </div>
-                    </div>
+                    ) : statsError ? (
+                        <div className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+                            <p>{statsError}</p>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setStatsLoading(true);
+                                    fetchOfficerStats();
+                                }}
+                                className="mt-2 inline-flex items-center gap-1 font-bold text-rose-800 hover:underline"
+                            >
+                                <RefreshCw size={12} />
+                                Retry
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="mt-6 grid grid-cols-3 gap-3">
+                            <div className="rounded-xl bg-muted p-3">
+                                <p className="text-xs text-muted-foreground">Total reports</p>
+                                <b className="text-xl">{stats?.totalReports ?? 0}</b>
+                            </div>
+
+                            <div className="rounded-xl bg-muted p-3">
+                                <p className="text-xs text-muted-foreground">Reports reviewed</p>
+                                <b className="text-xl">{stats?.reviewedReports ?? stats?.totalReportsReviewed ?? 0}</b>
+                            </div>
+
+                            <div className="rounded-xl bg-muted p-3">
+                                <p className="text-xs text-muted-foreground">Tasks published</p>
+                                <b className="text-xl">{stats?.totalTasksPublished ?? 0}</b>
+                            </div>
+                        </div>
+                    )}
                 </div>
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
-                        setProfile(draft);
-                        notify("Profile details saved");
+                        saveNewProfile();
                     }}
                     className="rounded-2xl border border-border bg-card p-6"
                 >

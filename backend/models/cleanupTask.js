@@ -186,4 +186,6 @@ const cleanupTaskSchema = new mongoose.Schema(
     }
 );
 
+cleanupTaskSchema.index({createdBy: 1});
+
 module.exports = mongoose.model("CleanupTask", cleanupTaskSchema);

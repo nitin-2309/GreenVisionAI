@@ -1,12 +1,14 @@
 import {useEffect, useRef, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import axios from "axios";
-import {Upload, Camera} from "lucide-react";
+import {Upload, Camera, RefreshCw} from "lucide-react";
 
 import SectionTitle from "./SectionTitle";
 import BackButton from "../../common/BackButton";
 
-export default function ProfileView({setLogout, user, setUser, onBack}) {
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001";
+
+export default function ProfileView({setLogout, user, setUser, onBack, reportsCount = 0}) {
     const navigate = useNavigate();
 
     const fileInputRef = useRef(null);
@@ -15,6 +17,9 @@ export default function ProfileView({setLogout, user, setUser, onBack}) {
     const [editing, setEditing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [uploadingPhoto, setUploadingPhoto] = useState(false);
+    const [stats, setStats] = useState(null);
+    const [statsLoading, setStatsLoading] = useState(true);
+    const [statsError, setStatsError] = useState("");
 
     const [selectedFile, setSelectedFile] = useState(null);
     const [preview, setPreview] = useState("");
@@ -29,6 +34,40 @@ export default function ProfileView({setLogout, user, setUser, onBack}) {
         city: "",
         area: "",
     });
+
+    const fetchProfileStats = async () => {
+        const token = localStorage.getItem("token");
+        if (!token) {
+            setStatsError("Authentication token missing.");
+            setStatsLoading(false);
+            return;
+        }
+
+        try {
+            setStatsError("");
+            const response = await axios.get(`${API_BASE}/profile/stats`, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+
+            if (!response.data?.success || !response.data?.data) {
+                throw new Error(response.data?.message || "Invalid statistics response.");
+            }
+
+            setStats(response.data.data);
+        } catch (err) {
+            console.error("Failed to fetch citizen profile stats:", err.response?.data || err.message);
+            setStatsError(err.response?.data?.message || "Unable to load your report statistics.");
+        } finally {
+            setStatsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        setStatsLoading(true);
+        fetchProfileStats();
+    }, [reportsCount]);
 
     // Synchronize form with the latest user data
     useEffect(() => {
@@ -396,6 +435,47 @@ export default function ProfileView({setLogout, user, setUser, onBack}) {
                 {error && <p className="mt-5 rounded-xl bg-rose-50 p-3 text-sm text-rose-600">{error}</p>}
 
                 {success && <p className="mt-5 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-600">{success}</p>}
+
+                {/* Report Statistics */}
+                <div className="mt-6">
+                    {statsLoading && !stats ? (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="h-20 animate-pulse rounded-2xl bg-slate-100" />
+                            <div className="h-20 animate-pulse rounded-2xl bg-slate-100" />
+                        </div>
+                    ) : statsError ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+                            <span>{statsError}</span>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setStatsLoading(true);
+                                    fetchProfileStats();
+                                }}
+                                className="inline-flex items-center gap-1 font-bold text-rose-800 hover:underline"
+                            >
+                                <RefreshCw size={12} />
+                                Retry
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+                                <p className="text-xs font-semibold text-slate-500">Total Reports</p>
+                                <p className="mt-1 text-2xl font-extrabold text-slate-900">
+                                    {stats?.totalReports ?? 0}
+                                </p>
+                            </div>
+
+                            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4">
+                                <p className="text-xs font-semibold text-emerald-700">Reviewed Reports</p>
+                                <p className="mt-1 text-2xl font-extrabold text-emerald-800">
+                                    {stats?.reviewedReports ?? 0}
+                                </p>
+                            </div>
+                        </div>
+                    )}
+                </div>
 
                 {/* Profile Fields */}
                 <div className="mt-7 grid gap-5 sm:grid-cols-2">

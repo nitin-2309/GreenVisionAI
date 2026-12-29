@@ -582,6 +582,8 @@ export default function governmentDashboard() {
                             notify={showToast}
                             chooseNav={chooseNav}
                             onBack={() => chooseNav("dashboard")}
+                            reportsCount={reportState.length}
+                            tasksCount={cleanupTasks.length}
                         />
                     )}
                     {active === "volunteers" &&

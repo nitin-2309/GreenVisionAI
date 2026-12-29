@@ -71,6 +71,7 @@ const createCleanupTask = async (req, res) => {
         }
         const cleanupTask = await CleanupTask.create({
             report,
+            createdBy: req.user.id,
             reward: {
                 amount: reward.amount,
             },
@@ -1206,9 +1207,16 @@ const getGovernmentStats = async (req, res) => {
         // Get logged-in officer ID from authentication middleware
         const officerId = req.user.id;
 
-        const [totalReportsReviewed, totalTasksPublished] = await Promise.all([
+        const [totalReports, reviewedReports, totalTasksPublished] = await Promise.all([
+            Report.countDocuments({}),
+
             Report.countDocuments({
-                reviewedBy: officerId,
+                status: {$ne: "Pending Review"},
+                $or: [
+                    {reviewedBy: officerId},
+                    {approvedBy: officerId},
+                    {escalatedBy: officerId},
+                ],
             }),
 
             CleanupTask.countDocuments({
@@ -1221,7 +1229,9 @@ const getGovernmentStats = async (req, res) => {
             message: "Government statistics fetched successfully",
 
             stats: {
-                totalReportsReviewed,
+                totalReports,
+                reviewedReports,
+                totalReportsReviewed: reviewedReports,
                 totalTasksPublished,
             },
         });

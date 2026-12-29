@@ -148,4 +148,7 @@ const reportSchema = new mongoose.Schema(
     }
 );
 
+reportSchema.index({userId: 1, status: 1});
+reportSchema.index({reviewedBy: 1});
+
 module.exports = mongoose.model("Report", reportSchema);

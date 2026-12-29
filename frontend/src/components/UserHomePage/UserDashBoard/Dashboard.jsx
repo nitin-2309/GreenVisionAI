@@ -406,7 +406,13 @@ export default function UserDashboard() {
                 onBack={() => navigateView("dashboard")}
             />
         ) : view === "profile" ? (
-            <ProfileView setLogout={setLogout} user={user} setUser={setUser} onBack={() => navigateView("dashboard")} />
+            <ProfileView
+                setLogout={setLogout}
+                user={user}
+                setUser={setUser}
+                onBack={() => navigateView("dashboard")}
+                reportsCount={reports.length}
+            />
         ) : (
             <ContributionView user={user} onBack={() => navigateView("dashboard")} />
         );

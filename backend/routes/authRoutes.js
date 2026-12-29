@@ -12,13 +12,15 @@ const {
   sendMobileOtp,
   verifyMobileOtp,
   updateProfilePicture,
-  completeOnboarding
+  completeOnboarding,
+  getProfileStats
 } = require("../controllers/authController.js");
 const express = require("express");
 const { verifyToken } = require("../middleware/authMiddleware.js");
 const router = express.Router();
 const upload = require("../middleware/multer.js");
 router.get("/me", verifyToken, getUser);
+router.get("/profile/stats", verifyToken, getProfileStats);
 
 router.post("/google", GoogleAuth);
 router.post("/send-mobile-otp", sendMobileOtp);

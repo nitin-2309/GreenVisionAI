@@ -1,4 +1,6 @@
 const User = require("../models/User.js");
+const Report = require("../models/Report.js");
+const CleanupTask = require("../models/cleanupTask.js");
 const {createSecretToken} = require("../utils/secretToken.js");
 const bcrypt = require("bcrypt");
 const otpTemplate = require("../templates/otpTemplate");
@@ -749,6 +751,61 @@ const completeOnboarding = async (req, res) => {
     }
 };
 
+const getProfileStats = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const role = req.user.role;
+
+        if (role === "government") {
+            const [totalReports, reviewedReports, totalTasksPublished] = await Promise.all([
+                Report.countDocuments({}),
+                Report.countDocuments({
+                    status: {$ne: "Pending Review"},
+                    $or: [
+                        {reviewedBy: userId},
+                        {approvedBy: userId},
+                        {escalatedBy: userId},
+                    ],
+                }),
+                CleanupTask.countDocuments({createdBy: userId}),
+            ]);
+
+            return res.status(200).json({
+                success: true,
+                data: {
+                    totalReports,
+                    reviewedReports,
+                    totalTasksPublished,
+                },
+            });
+        }
+
+        const [totalReports, reviewedReports] = await Promise.all([
+            Report.countDocuments({userId}),
+            Report.countDocuments({
+                userId,
+                status: {$ne: "Pending Review"},
+            }),
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                totalReports,
+                reviewedReports,
+                totalTasksPublished: 0,
+            },
+        });
+    } catch (error) {
+        console.error("Get profile stats error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch profile statistics",
+        });
+    }
+};
+
 module.exports = {
     Signup,
     Login,
@@ -764,4 +821,5 @@ module.exports = {
     verifyMobileOtp,
     updateProfilePicture,
     completeOnboarding,
+    getProfileStats,
 };
