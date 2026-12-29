@@ -147,13 +147,13 @@ export default function UserDashboard() {
         if (onboardingMode === "guide") {
             setOnboardingOpen(false);
             setOnboardingError("");
-            return;
+            return true;
         }
 
         const token = localStorage.getItem("token");
         if (!token) {
             navigate("/login");
-            return;
+            return false;
         }
 
         try {
@@ -172,6 +172,7 @@ export default function UserDashboard() {
 
             setUser((prev) => response.data.user || (prev ? {...prev, onboardingCompleted: true} : prev));
             setOnboardingOpen(false);
+            return true;
         } catch (err) {
             console.error("Onboarding completion error:", err);
             setOnboardingError(
@@ -179,8 +180,24 @@ export default function UserDashboard() {
                     err.message ||
                     "Could not save your onboarding status. Please try again."
             );
+            return false;
         } finally {
             setOnboardingSubmitting(false);
+        }
+    };
+
+    const handleSelectOnboardingFeature = async (featureKey) => {
+        const dismissed = await handleDismissOnboarding();
+        if (!dismissed) return;
+
+        if (featureKey === "create-report") {
+            navigate("/create-report");
+        } else if (featureKey === "profile") {
+            setView("profile");
+        } else if (featureKey === "volunteer") {
+            setView("volunteer");
+        } else if (featureKey === "map") {
+            setView("map");
         }
     };
 
@@ -404,6 +421,7 @@ export default function UserDashboard() {
             <OnboardingModal
                 isOpen={onboardingOpen}
                 onDismiss={handleDismissOnboarding}
+                onSelectFeature={handleSelectOnboardingFeature}
                 isSubmitting={onboardingSubmitting}
                 error={onboardingError}
             />

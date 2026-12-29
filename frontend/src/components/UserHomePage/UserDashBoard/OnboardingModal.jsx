@@ -1,6 +1,7 @@
 import {useEffect, useRef} from "react";
 import {
     AlertCircle,
+    ArrowRight,
     Camera,
     HandHeart,
     Loader2,
@@ -12,6 +13,7 @@ import {
 
 const FEATURES = [
     {
+        key: "profile",
         title: "Set Up Your Profile",
         description:
             "Complete your profile to personalize your experience and access all available features.",
@@ -19,6 +21,7 @@ const FEATURES = [
         accent: "bg-emerald-100 text-emerald-700",
     },
     {
+        key: "create-report",
         title: "Report Garbage Around You",
         description:
             "Capture a picture of garbage, submit its location and help authorities take action.",
@@ -26,6 +29,7 @@ const FEATURES = [
         accent: "bg-teal-100 text-teal-700",
     },
     {
+        key: "volunteer",
         title: "Become a Volunteer",
         description:
             "Accept cleanup tasks, contribute to your community and earn rewards through eligible volunteer activities.",
@@ -33,6 +37,7 @@ const FEATURES = [
         accent: "bg-amber-100 text-amber-700",
     },
     {
+        key: "map",
         title: "Explore Reports on the Map",
         description:
             "Discover reported garbage locations, explore nearby issues and track cleanup progress.",
@@ -44,6 +49,7 @@ const FEATURES = [
 export default function OnboardingModal({
     isOpen,
     onDismiss,
+    onSelectFeature,
     isSubmitting = false,
     error = "",
 }) {
@@ -161,21 +167,31 @@ export default function OnboardingModal({
                 {/* Feature Cards */}
                 <div className="flex-1 overflow-y-auto px-6 py-5 sm:px-8 sm:py-6">
                     <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
-                        {FEATURES.map(({title, description, Icon, accent}) => (
-                            <div
-                                key={title}
-                                className="flex flex-col gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 transition hover:border-emerald-200 hover:bg-emerald-50/40"
+                        {FEATURES.map(({key, title, description, Icon, accent}) => (
+                            <button
+                                key={key}
+                                type="button"
+                                onClick={() => onSelectFeature?.(key)}
+                                disabled={isSubmitting}
+                                className="group flex flex-col gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 text-left transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50/50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                                <div className="flex items-center gap-3">
-                                    <span
-                                        className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${accent}`}
-                                    >
-                                        <Icon size={19} aria-hidden="true" />
-                                    </span>
-                                    <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+                                <div className="flex w-full items-center justify-between gap-2">
+                                    <div className="flex items-center gap-3">
+                                        <span
+                                            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${accent}`}
+                                        >
+                                            <Icon size={19} aria-hidden="true" />
+                                        </span>
+                                        <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+                                    </div>
+                                    <ArrowRight
+                                        size={15}
+                                        aria-hidden="true"
+                                        className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-600"
+                                    />
                                 </div>
                                 <p className="text-xs leading-5 text-slate-600">{description}</p>
-                            </div>
+                            </button>
                         ))}
                     </div>
 
