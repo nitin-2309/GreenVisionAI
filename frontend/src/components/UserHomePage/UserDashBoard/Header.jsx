@@ -1,5 +1,5 @@
 
-import { Menu, Search, Map as MapIcon, Bell } from "lucide-react";
+import { Menu, Search, Map as MapIcon, Bell, HelpCircle } from "lucide-react";
 
 export default function Header({
   setView,
@@ -8,6 +8,7 @@ export default function Header({
   setQuery,
   user,
   unreadCount = 0,
+  onOpenGuide,
 }) {
   return (
     <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 bg-white/90 px-5 py-4 backdrop-blur md:px-8">
@@ -45,6 +46,20 @@ export default function Header({
             className="w-28 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
           />
         </label>
+
+        {/* Help / Getting Started */}
+        {onOpenGuide && (
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-2.5 py-2.5 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:text-emerald-600 sm:px-3"
+            aria-label="Open getting started guide"
+            title="Getting Started Guide"
+          >
+            <HelpCircle size={18} />
+            <span className="hidden sm:inline">Help</span>
+          </button>
+        )}
 
         {/* Map */}
         <button

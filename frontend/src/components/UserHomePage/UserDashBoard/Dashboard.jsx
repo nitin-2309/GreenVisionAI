@@ -17,6 +17,7 @@ import NotificationsView from "./NotificationsView";
 import ProfileView from "./ProfileView";
 import ContributionView from "./ContributionView";
 import MyCleanupTask from "./MyCleanuptask.jsx";
+import OnboardingModal from "./OnboardingModal";
 
 export default function UserDashboard() {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -33,6 +34,11 @@ export default function UserDashboard() {
 
     // Data state
     const [user, setUser] = useState(null);
+    const [userLoading, setUserLoading] = useState(true);
+    const [onboardingOpen, setOnboardingOpen] = useState(false);
+    const [onboardingMode, setOnboardingMode] = useState("onboarding");
+    const [onboardingSubmitting, setOnboardingSubmitting] = useState(false);
+    const [onboardingError, setOnboardingError] = useState("");
     const [reports, setReports] = useState([]);
     const [reportsLoading, setReportsLoading] = useState(true);
     const [reportsError, setReportsError] = useState("");
@@ -95,6 +101,7 @@ export default function UserDashboard() {
     useEffect(() => {
         const getUserProfile = async () => {
             try {
+                setUserLoading(true);
                 const token = localStorage.getItem("token");
 
                 if (!token) {
@@ -118,11 +125,70 @@ export default function UserDashboard() {
                     localStorage.removeItem("token");
                     navigate("/login");
                 }
+            } finally {
+                setUserLoading(false);
             }
         };
 
         getUserProfile();
     }, [navigate]);
+
+    // Show onboarding modal only once for first-time citizen users after profile loads
+    useEffect(() => {
+        if (userLoading || !user) return;
+        if (user.role === "citizen" && user.onboardingCompleted === false) {
+            setOnboardingMode("onboarding");
+            setOnboardingError("");
+            setOnboardingOpen(true);
+        }
+    }, [userLoading, user]);
+
+    const handleDismissOnboarding = async () => {
+        if (onboardingMode === "guide") {
+            setOnboardingOpen(false);
+            setOnboardingError("");
+            return;
+        }
+
+        const token = localStorage.getItem("token");
+        if (!token) {
+            navigate("/login");
+            return;
+        }
+
+        try {
+            setOnboardingSubmitting(true);
+            setOnboardingError("");
+            const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5001";
+            const response = await axios.patch(
+                `${apiBase}/onboarding`,
+                {},
+                {headers: {Authorization: `Bearer ${token}`}}
+            );
+
+            if (!response.data?.success) {
+                throw new Error(response.data?.message || "Failed to save onboarding status.");
+            }
+
+            setUser((prev) => response.data.user || (prev ? {...prev, onboardingCompleted: true} : prev));
+            setOnboardingOpen(false);
+        } catch (err) {
+            console.error("Onboarding completion error:", err);
+            setOnboardingError(
+                err.response?.data?.message ||
+                    err.message ||
+                    "Could not save your onboarding status. Please try again."
+            );
+        } finally {
+            setOnboardingSubmitting(false);
+        }
+    };
+
+    const handleOpenGuide = () => {
+        setOnboardingError("");
+        setOnboardingMode("guide");
+        setOnboardingOpen(true);
+    };
 
     // Fetch notifications & listen for real-time updates
     useEffect(() => {
@@ -329,10 +395,18 @@ export default function UserDashboard() {
                     setQuery={setQuery}
                     user={user}
                     unreadCount={unreadCount}
+                    onOpenGuide={handleOpenGuide}
                 />
 
                 <main>{content}</main>
             </div>
+
+            <OnboardingModal
+                isOpen={onboardingOpen}
+                onDismiss={handleDismissOnboarding}
+                isSubmitting={onboardingSubmitting}
+                error={onboardingError}
+            />
 
             {/* Logout Confirmation */}
             {logout && (

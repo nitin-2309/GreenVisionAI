@@ -141,6 +141,11 @@ const userSchema = new mongoose.Schema({
         default: false,
     },
 
+    onboardingCompleted: {
+        type: Boolean,
+        default: false,
+    },
+
     resetVerified: {
         type: Boolean,
         default: false,

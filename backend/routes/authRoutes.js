@@ -11,7 +11,8 @@ const {
   GoogleAuth,
   sendMobileOtp,
   verifyMobileOtp,
-  updateProfilePicture
+  updateProfilePicture,
+  completeOnboarding
 } = require("../controllers/authController.js");
 const express = require("express");
 const { verifyToken } = require("../middleware/authMiddleware.js");
@@ -31,4 +32,5 @@ router.post("/reset-password", resetPassword);
 router.post("/verifyOtp", verifyOtp);
 router.patch("/update-user", verifyToken, updateUser);
 router.patch("/update-profile-picture", verifyToken, upload.single("profilePicture"), updateProfilePicture);
+router.patch("/onboarding", verifyToken, completeOnboarding);
 module.exports = router;

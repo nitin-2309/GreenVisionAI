@@ -633,6 +633,7 @@ const verifyMobileOtp = async (req, res) => {
                 phone: user.phone,
                 role: user.role,
                 profilePicture: user.profilePicture,
+                onboardingCompleted: Boolean(user.onboardingCompleted),
             },
             token,
         });
@@ -718,6 +719,36 @@ const updateProfilePicture = async (req, res) => {
         });
     }
 };
+const completeOnboarding = async (req, res) => {
+    try {
+        const user = await User.findByIdAndUpdate(
+            req.user.id,
+            {$set: {onboardingCompleted: true}},
+            {new: true}
+        ).select("-password -confirmPassword -otp -otpExpiry -accessCode");
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Onboarding completed",
+            user,
+        });
+    } catch (error) {
+        console.error("Complete onboarding error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update onboarding status",
+        });
+    }
+};
+
 module.exports = {
     Signup,
     Login,
@@ -732,4 +763,5 @@ module.exports = {
     sendMobileOtp,
     verifyMobileOtp,
     updateProfilePicture,
+    completeOnboarding,
 };
