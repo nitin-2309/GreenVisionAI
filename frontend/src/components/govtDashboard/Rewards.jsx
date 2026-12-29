@@ -28,6 +28,7 @@ import {
 
 import Header from "./Header";
 import Stat from "./Stat";
+import BackButton from "../common/BackButton";
 import Card from "./Card";
 import Badge from "./Badge";
 
@@ -288,7 +289,7 @@ function VolunteerProfile({volunteer}) {
 }
 
 
-export default function Rewards() {
+export default function Rewards({onBack}) {
     const [stats, setStats] = useState(null);
     const [volunteers, setVolunteers] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -430,6 +431,9 @@ export default function Rewards() {
     if (loading) {
         return (
             <div>
+                <div className="mb-4">
+                    <BackButton onClick={onBack} to="/government-page" />
+                </div>
                 <Header title="Rewards" description="Volunteer performance and reward management." />
                 <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                     {[1, 2, 3, 4, 5].map((item) => (
@@ -443,6 +447,9 @@ export default function Rewards() {
     if (error) {
         return (
             <div>
+                <div className="mb-4">
+                    <BackButton onClick={onBack} to="/government-page" />
+                </div>
                 <Header title="Rewards" description="Volunteer performance and reward management." />
                 <div className="mt-6 rounded-xl border border-red-100 bg-red-50 p-5">
                     <p className="text-sm text-red-700">{error}</p>
@@ -460,6 +467,9 @@ export default function Rewards() {
 
     return (
         <>
+            <div className="mb-4">
+                <BackButton onClick={onBack} to="/government-page" />
+            </div>
             <Header
                 title="Rewards"
                 description="Monitor volunteer performance, contributions and reward distribution."

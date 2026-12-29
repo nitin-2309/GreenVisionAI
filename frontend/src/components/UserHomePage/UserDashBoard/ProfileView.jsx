@@ -4,8 +4,9 @@ import axios from "axios";
 import {Upload, Camera} from "lucide-react";
 
 import SectionTitle from "./SectionTitle";
+import BackButton from "../../common/BackButton";
 
-export default function ProfileView({setLogout, user, setUser}) {
+export default function ProfileView({setLogout, user, setUser, onBack}) {
     const navigate = useNavigate();
 
     const fileInputRef = useRef(null);
@@ -265,6 +266,9 @@ export default function ProfileView({setLogout, user, setUser}) {
 
     return (
         <div className="p-5 md:p-8">
+            <div className="mb-4">
+                <BackButton onClick={onBack} to="/user-home-page" />
+            </div>
             <SectionTitle title="My Profile" subtitle="Manage your citizen profile and personal information." />
 
             <div className="max-w-3xl rounded-3xl border border-slate-100 bg-white p-6 shadow-sm md:p-8">

@@ -17,11 +17,12 @@ import Badge from "./Badge";
 import Timeline from "./Timeline";
 import CleanupPanel from "./CleanupPanel";
 import CameraCaptureModal from "../../common/CameraCaptureModal";
+import BackButton from "../../common/BackButton";
 import {getSeverityConfig} from "../../.././utils/severity";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001";
 
-export default function ReportDetail({setView, report, user, onReportUpdated, onReportDeleted}) {
+export default function ReportDetail({setView, onBack, report, user, onReportUpdated, onReportDeleted}) {
     const [editOpen, setEditOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [cameraOpen, setCameraOpen] = useState(false);
@@ -31,17 +32,13 @@ export default function ReportDetail({setView, report, user, onReportUpdated, on
     const [editForm, setEditForm] = useState({});
     const [newImageFile, setNewImageFile] = useState(null);
     const [newImagePreview, setNewImagePreview] = useState("");
+    const handleBack = onBack || (() => setView("reports"));
+
     if (!report) {
         return (
             <div className="p-8">
-                <p className="text-slate-500">No report selected.</p>
-                <button
-                    type="button"
-                    onClick={() => setView("reports")}
-                    className="mt-3 font-semibold text-emerald-600"
-                >
-                    Back to My Reports
-                </button>
+                <BackButton onClick={handleBack} />
+                <p className="mt-4 text-slate-500">No report selected.</p>
             </div>
         );
     }
@@ -155,14 +152,9 @@ export default function ReportDetail({setView, report, user, onReportUpdated, on
 
     return (
         <div className="min-h-screen bg-slate-50/70 p-5 md:p-8">
-            {/* Back Button */}
-            <button
-                onClick={() => setView("reports")}
-                className="mb-6 flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-emerald-600"
-            >
-                <ArrowLeft size={17} />
-                Back to My Reports
-            </button>
+            <div className="mb-6">
+                <BackButton onClick={handleBack} />
+            </div>
 
             {/* Report Header */}
             <div className="mb-7 flex flex-wrap items-center justify-between gap-4">

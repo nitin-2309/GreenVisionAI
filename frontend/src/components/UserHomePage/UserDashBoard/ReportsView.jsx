@@ -5,9 +5,11 @@ import { Filter, Search } from "lucide-react";
 
 import SectionTitle from "./SectionTitle";
 import ReportCard from "./ReportCard";
+import BackButton from "../../common/BackButton";
 
 export default function ReportsView({
   setView,
+  onBack,
   query,
   setQuery,
   setSelectedReport,
@@ -56,6 +58,9 @@ export default function ReportsView({
 
   return (
     <div className="p-5 md:p-8">
+      <div className="mb-4">
+        <BackButton onClick={onBack || (() => setView?.("dashboard"))} />
+      </div>
       <SectionTitle
         title="My Reports"
         subtitle="A complete record of the issues you have helped surface."

@@ -2,10 +2,11 @@ import {useEffect, useState} from "react";
 import axios from "axios";
 import {Star, Trophy, Medal, Users, RefreshCw} from "lucide-react";
 import SectionTitle from "./SectionTitle";
+import BackButton from "../../common/BackButton";
 
 const API_URL = `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/rewards`;
 
-export default function ContributionView({user}) {
+export default function ContributionView({user, onBack}) {
     const [rewards, setRewards] = useState(null);
     const [leaderboard, setLeaderboard] = useState([]);
     const [currentUserId, setCurrentUserId] = useState(null);
@@ -91,6 +92,9 @@ export default function ContributionView({user}) {
     if (loading) {
         return (
             <div className="p-5 md:p-8">
+                <div className="mb-4">
+                    <BackButton onClick={onBack} to="/user-home-page" />
+                </div>
                 <SectionTitle title="My Contribution" subtitle="Every star reflects a cleaner, healthier community." />
                 <div className="mt-8 animate-pulse space-y-4">
                     <div className="h-48 rounded-3xl bg-slate-100" />
@@ -103,6 +107,9 @@ export default function ContributionView({user}) {
     if (error) {
         return (
             <div className="p-5 md:p-8">
+                <div className="mb-4">
+                    <BackButton onClick={onBack} to="/user-home-page" />
+                </div>
                 <SectionTitle title="My Contribution" subtitle="Every star reflects a cleaner, healthier community." />
                 <div className="mt-6 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-600">{error}</div>
             </div>
@@ -113,6 +120,9 @@ export default function ContributionView({user}) {
 
     return (
         <div className="p-5 md:p-8">
+            <div className="mb-4">
+                <BackButton onClick={onBack} to="/user-home-page" />
+            </div>
             <SectionTitle title="My Contribution" subtitle="Every star reflects a cleaner, healthier community." />
 
             {/* Personal contribution dashboard */}

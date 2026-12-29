@@ -1,5 +1,6 @@
 import {Filter, Plus, Search} from "lucide-react";
 import ReportCard from "./ReportCard";
+import BackButton from "../common/BackButton";
 
 export default function Reports({
     reports: visibleReports,
@@ -11,6 +12,7 @@ export default function Reports({
     onReview,
     onTask,
     formatDate,
+    onBack,
 }) {
     const tabs = [
         {label: "All", value: "All"},
@@ -58,6 +60,9 @@ export default function Reports({
 
     return (
         <div className="flex flex-col gap-6">
+            <div>
+                <BackButton onClick={onBack} to="/government-page" />
+            </div>
             {/* Header */}
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>

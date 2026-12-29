@@ -23,6 +23,7 @@ import {
 import Badge from "./Badge";
 import TaskModal from "./TaskModal";
 import statusTone from "./statusTone";
+import BackButton from "../common/BackButton";
 
 const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/volunteer`;
 
@@ -729,7 +730,7 @@ function TaskActionResultModal({result, onClose}) {
     );
 }
 
-export default function Tasks({cleanupTasks = [], onRefresh, report = null, onReportConsumed}) {
+export default function Tasks({cleanupTasks = [], onRefresh, report = null, onReportConsumed, onBack}) {
     const [taskFilter, setTaskFilter] = useState("All");
     const [selectedTask, setSelectedTask] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -941,6 +942,9 @@ export default function Tasks({cleanupTasks = [], onRefresh, report = null, onRe
 
     return (
         <div className="flex flex-col gap-6">
+            <div>
+                <BackButton onClick={onBack} to="/government-page" />
+            </div>
             {/* Page heading */}
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>

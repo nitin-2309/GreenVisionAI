@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Upload, Camera, MapPin, AlertCircle, Check, X, Bell, Search, User, Leaf, Droplet, Wind, Zap, Trash2, AlertTriangle } from 'lucide-react';
 import CameraCaptureModal from '../common/CameraCaptureModal';
+import BackButton from '../common/BackButton';
 
 export default function ReportIssue() {
   const [uploadedFile, setUploadedFile] = useState(null);
@@ -106,6 +107,9 @@ export default function ReportIssue() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 py-12">
+        <div className="mb-6">
+          <BackButton to="/user-home-page" />
+        </div>
         <div className="grid lg:grid-cols-3 gap-8">
           {/* LEFT SECTION - Upload */}
           <div className="lg:col-span-1">

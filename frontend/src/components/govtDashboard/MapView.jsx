@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import SectionTitle from "./SectionTitle";
+import BackButton from "../common/BackButton";
 import {getSeverityConfig} from "../../utils/severity";
 
 // Default map center
@@ -115,7 +116,7 @@ function FocusReport({report}) {
     return null;
 }
 
-export default function MapView({reports = [], setView, setSelectedReport}) {
+export default function MapView({reports = [], setView, onBack, setSelectedReport}) {
     const [selected, setSelected] = useState(null);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("All");
@@ -203,6 +204,9 @@ export default function MapView({reports = [], setView, setSelectedReport}) {
 
     return (
         <div className="space-y-6 p-5 md:p-8">
+            <div>
+                <BackButton onClick={onBack} to="/government-page" />
+            </div>
             {/* Header */}
             <SectionTitle
                 title="Environmental Monitoring Map"

@@ -66,7 +66,9 @@ function statusTone(status) {
 }
 
 export default function governmentDashboard() {
-    const [active, setActive] = useState("dashboard");
+    const [searchParams, setSearchParams] = useSearchParams();
+    const initialView = searchParams.get("view") || "dashboard";
+    const [active, setActive] = useState(initialView);
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [search, setSearch] = useState("");
@@ -76,8 +78,6 @@ export default function governmentDashboard() {
     const [notifications, setNotifications] = useState([]);
     const [notificationsLoading, setNotificationsLoading] = useState(true);
     const [toast, setToast] = useState("");
-    const [searchParams] = useSearchParams();
-    const initialView = searchParams.get("view") || "dashboard";
     const [view, setView] = useState(initialView);
     const [reportState, setReportState] = useState([]);
     const [cleanupTasks, setCleanupTasks] = useState([]);
@@ -362,7 +362,13 @@ export default function governmentDashboard() {
     };
     const chooseNav = (id) => {
         setActive(id);
+        setSelectedVolunteer(null);
         setMobileOpen(false);
+        if (id === "dashboard") {
+            setSearchParams({});
+        } else {
+            setSearchParams({view: id});
+        }
     };
     const approveReport = async (reportId) => {
         try {
@@ -566,10 +572,17 @@ export default function governmentDashboard() {
                             onMarkAsRead={handleMarkNotificationRead}
                             onMarkAllAsRead={handleMarkAllNotificationsRead}
                             onOpenNotification={handleOpenNotification}
+                            onBack={() => chooseNav("dashboard")}
                         />
                     )}
                     {active === "settings" && (
-                        <Profile profile={profile} setProfile={setProfile} notify={showToast} chooseNav={chooseNav} />
+                        <Profile
+                            profile={profile}
+                            setProfile={setProfile}
+                            notify={showToast}
+                            chooseNav={chooseNav}
+                            onBack={() => chooseNav("dashboard")}
+                        />
                     )}
                     {active === "volunteers" &&
                         (selectedVolunteer ? (
@@ -580,6 +593,7 @@ export default function governmentDashboard() {
                                 filter={volFilter}
                                 setFilter={setVolFilter}
                                 onSelect={setSelectedVolunteer}
+                                onBack={() => chooseNav("dashboard")}
                             />
                         ))}{" "}
                     {active === "reports" && (
@@ -592,23 +606,30 @@ export default function governmentDashboard() {
                             setReportTab={setReportTab}
                             onReview={setSelectedReport}
                             formatDate={formatDate}
+                            onBack={() => chooseNav("dashboard")}
                             onTask={(report) => {
                                 setSelectedReport(report);
                                 
                             }}
                         />
                     )}
-                    {active == "rewards" && <Rewards volunteers={volunteers} />}
+                    {active == "rewards" && <Rewards volunteers={volunteers} onBack={() => chooseNav("dashboard")} />}
                     {active === "tasks" && (
                         <Tasks
                             cleanupTasks={cleanupTasks}
                             onRefresh={getAllCleanups}
                             report={selectedReport}
                             onReportConsumed={() => setSelectedReport(null)}
+                            onBack={() => chooseNav("dashboard")}
                         />
                     )}
                     {active == "map" && (
-                        <MapView setView={setView} reports={reportState} setSelectedReport={setSelectedReport} />
+                        <MapView
+                            setView={setView}
+                            onBack={() => chooseNav("dashboard")}
+                            reports={reportState}
+                            setSelectedReport={setSelectedReport}
+                        />
                     )}
                     {active !== "dashboard" &&
                         active !== "reports" &&

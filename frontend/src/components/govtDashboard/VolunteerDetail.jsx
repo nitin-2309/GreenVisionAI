@@ -14,6 +14,7 @@ import {
 
 import Card from "./Card";
 import Badge from "./Badge";
+import BackButton from "../common/BackButton";
 
 const getStatusTone = (status) => {
     switch (status) {
@@ -79,17 +80,20 @@ function DetailStat({label, value, icon: Icon, color = "green"}) {
     );
 }
 
-export default function VolunteerDetail({volunteer}) {
+export default function VolunteerDetail({volunteer, onBack}) {
     // volunteer is a complete User document.
     if (!volunteer || !volunteer.volunteerProfile) {
         return (
-            <Card className="p-10 text-center">
-                <UserRound size={36} className="mx-auto mb-3 text-slate-300" />
+            <div className="space-y-4">
+                <BackButton onClick={onBack} to="/government-page?view=volunteers" />
+                <Card className="p-10 text-center">
+                    <UserRound size={36} className="mx-auto mb-3 text-slate-300" />
 
-                <h2 className="text-lg font-semibold text-slate-700">Volunteer profile unavailable</h2>
+                    <h2 className="text-lg font-semibold text-slate-700">Volunteer profile unavailable</h2>
 
-                <p className="mt-1 text-sm text-slate-400">The selected user does not have a volunteer profile.</p>
-            </Card>
+                    <p className="mt-1 text-sm text-slate-400">The selected user does not have a volunteer profile.</p>
+                </Card>
+            </div>
         );
     }
 
@@ -152,6 +156,9 @@ export default function VolunteerDetail({volunteer}) {
 
     return (
         <div className="space-y-6 pb-7">
+            <div>
+                <BackButton onClick={onBack} to="/government-page?view=volunteers" />
+            </div>
             {/* Volunteer profile header */}
             <Card className="p-6">
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">

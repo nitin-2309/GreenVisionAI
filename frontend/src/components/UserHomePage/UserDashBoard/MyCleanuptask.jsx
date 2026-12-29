@@ -18,6 +18,7 @@ import {
 import SectionTitle from "./SectionTitle";
 import Badge from "./Badge";
 import CameraCaptureModal from "../../common/CameraCaptureModal";
+import BackButton from "../../common/BackButton";
 
 const API = `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/volunteer`;
 
@@ -28,7 +29,7 @@ const tabs = [
     {label: "Approved", value: "completed", icon: CheckCircle2},
 ];
 
-export default function MyCleanupTask({user}) {
+export default function MyCleanupTask({user, onBack}) {
     const navigate = useNavigate();
     const [cameraOpen, setCameraOpen] = useState(false);
 
@@ -273,6 +274,9 @@ export default function MyCleanupTask({user}) {
     if (!userId) {
         return (
             <div className="p-5 md:p-8">
+                <div className="mb-4">
+                    <BackButton onClick={onBack} to="/user-home-page" />
+                </div>
                 <SectionTitle title="My Cleanup Tasks" subtitle="Manage your cleanup assignments and history." />
 
                 <div className="mt-6 rounded-2xl bg-amber-50 p-5 text-sm text-amber-800">
@@ -284,6 +288,9 @@ export default function MyCleanupTask({user}) {
 
     return (
         <div className="p-5 md:p-8">
+            <div className="mb-4">
+                <BackButton onClick={onBack} to="/user-home-page" />
+            </div>
             {/* Page heading */}
             <SectionTitle
                 title="My Cleanup Tasks"

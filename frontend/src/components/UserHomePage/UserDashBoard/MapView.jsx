@@ -11,11 +11,13 @@ import {
 import { MapPin } from "lucide-react";
 
 import SectionTitle from "./SectionTitle";
+import BackButton from "../../common/BackButton";
 import { getSeverityConfig } from "../../.././utils/severity";
 
 export default function MapView({
   reports = [],
   setView,
+  onBack,
   setSelectedReport,
 }) {
   const [selected, setSelected] = useState(null);
@@ -57,6 +59,9 @@ export default function MapView({
 
   return (
     <div className="p-5 md:p-8">
+      <div className="mb-4">
+        <BackButton onClick={onBack || (() => setView?.("dashboard"))} />
+      </div>
       <SectionTitle
         title="Environmental Issues Map"
         subtitle="Explore environmental reports across India and worldwide. Zoom in to find individual reports."

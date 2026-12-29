@@ -2,7 +2,8 @@ import {useState} from "react";
 import {MapPin, Mail, Phone, Save} from "lucide-react";
 import axios from "axios";
 import {useEffect} from "react";
-export default function Profile({profile, setProfile, notify, chooseNav}) {
+import BackButton from "../common/BackButton";
+export default function Profile({profile, setProfile, notify, chooseNav, onBack}) {
     const [stats, setStats] = useState({
         totalReportsReviewed: 0,
         totalTasksPublished: 0,
@@ -85,6 +86,9 @@ export default function Profile({profile, setProfile, notify, chooseNav}) {
     };
     return (
         <>
+            <div className="mb-4">
+                <BackButton onClick={onBack || (() => chooseNav?.("dashboard"))} to="/government-page" />
+            </div>
             <div className="mb-6">
                 <p className="text-sm font-semibold text-green-600">Account center</p>
                 <h1 className="mt-1 text-3xl font-bold text-slate-900">My profile</h1>

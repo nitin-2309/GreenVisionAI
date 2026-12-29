@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import SectionTitle from "./SectionTitle";
+import BackButton from "../../common/BackButton";
 
 const ICON_BY_TYPE = {
     REPORT_SUBMITTED: FileText,
@@ -52,11 +53,17 @@ export default function NotificationsView({
     onMarkAsRead,
     onMarkAllAsRead,
     onOpenNotification,
+    onBack,
 }) {
     const unreadCount = notifications.filter((n) => !n.isRead).length;
 
     return (
         <div className="p-5 md:p-8">
+            {onBack && (
+                <div className="mb-4">
+                    <BackButton onClick={onBack} />
+                </div>
+            )}
             <SectionTitle
                 title="Notifications"
                 subtitle="Stay updated on your reports, cleanup tasks, and account activity."

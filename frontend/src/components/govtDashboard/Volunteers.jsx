@@ -5,6 +5,7 @@ import Header from "./Header";
 import Stat from "./Stat";
 import Card from "./Card";
 import Badge from "./Badge";
+import BackButton from "../common/BackButton";
 
 const getStatusTone = (status) => {
     switch (status) {
@@ -28,7 +29,7 @@ const getInitials = (name = "") =>
     .join("")
     .toUpperCase();
 
-export default function Volunteers({data = [], filter = "All", setFilter, onSelect}) {
+export default function Volunteers({data = [], filter = "All", setFilter, onSelect, onBack}) {
     const [search, setSearch] = useState("");
 
     // Each item is a User document containing volunteerProfile.
@@ -97,6 +98,9 @@ export default function Volunteers({data = [], filter = "All", setFilter, onSele
 
     return (
         <>
+            <div className="mb-4">
+                <BackButton onClick={onBack} to="/government-page" />
+            </div>
             <Header
                 title="Volunteers"
                 description="Understand participation, reliability, and contribution from citizen cleanup teams."

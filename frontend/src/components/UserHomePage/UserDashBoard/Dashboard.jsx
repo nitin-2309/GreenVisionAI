@@ -44,6 +44,24 @@ export default function UserDashboard() {
     const [reportsError, setReportsError] = useState("");
     const [notifications, setNotifications] = useState([]);
     const [notificationsLoading, setNotificationsLoading] = useState(true);
+    const [reportDetailParent, setReportDetailParent] = useState("reports");
+
+    const navigateView = (nextView) => {
+        if (nextView === "reportDetail") {
+            if (view && view !== "reportDetail") {
+                setReportDetailParent(view);
+            }
+            setView("reportDetail");
+            setSearchParams({view: "reportDetail"});
+            return;
+        }
+        setView(nextView);
+        if (nextView === "dashboard") {
+            setSearchParams({});
+        } else {
+            setSearchParams({view: nextView});
+        }
+    };
 
     // Open reports with a particular filter
     const onOpenReports = (filter = "All") => {
@@ -333,7 +351,7 @@ export default function UserDashboard() {
     const content =
         view === "dashboard" ? (
             <Dashboard2
-                setView={setView}
+                setView={navigateView}
                 query={query}
                 reports={reports}
                 setSelectedReport={setSelectedReport}
@@ -342,7 +360,8 @@ export default function UserDashboard() {
             />
         ) : view === "reports" ? (
             <ReportsView
-                setView={setView}
+                setView={navigateView}
+                onBack={() => navigateView("dashboard")}
                 query={query}
                 setQuery={setQuery}
                 setSelectedReport={setSelectedReport}
@@ -353,7 +372,8 @@ export default function UserDashboard() {
             />
         ) : view === "reportDetail" ? (
             <ReportDetail
-                setView={setView}
+                setView={navigateView}
+                onBack={() => navigateView(reportDetailParent || "reports")}
                 report={selectedReport}
                 user={user}
                 onReportUpdated={(updated) => {
@@ -366,11 +386,16 @@ export default function UserDashboard() {
                 }}
             />
         ) : view === "volunteer" ? (
-            <VolunteerView />
+            <VolunteerView onBack={() => navigateView("dashboard")} />
         ) : view === "tasks" ? (
-            <MyCleanupTask user={user} />
+            <MyCleanupTask user={user} onBack={() => navigateView("dashboard")} />
         ) : view === "map" ? (
-            <MapView setView={setView} reports={reports} setSelectedReport={setSelectedReport} />
+            <MapView
+                setView={navigateView}
+                onBack={() => navigateView("dashboard")}
+                reports={reports}
+                setSelectedReport={setSelectedReport}
+            />
         ) : view === "notifications" ? (
             <NotificationsView
                 notifications={notifications}
@@ -378,11 +403,12 @@ export default function UserDashboard() {
                 onMarkAsRead={handleMarkNotificationRead}
                 onMarkAllAsRead={handleMarkAllNotificationsRead}
                 onOpenNotification={handleOpenNotification}
+                onBack={() => navigateView("dashboard")}
             />
         ) : view === "profile" ? (
-            <ProfileView setLogout={setLogout} user={user} setUser={setUser} />
+            <ProfileView setLogout={setLogout} user={user} setUser={setUser} onBack={() => navigateView("dashboard")} />
         ) : (
-            <ContributionView user={user} />
+            <ContributionView user={user} onBack={() => navigateView("dashboard")} />
         );
 
     return (
@@ -390,7 +416,7 @@ export default function UserDashboard() {
             {/* Sidebar */}
             <Sidebar
                 view={view}
-                setView={setView}
+                setView={navigateView}
                 reportsOpen={reportsOpen}
                 setReportsOpen={setReportsOpen}
                 mobileOpen={mobileOpen}
@@ -406,7 +432,7 @@ export default function UserDashboard() {
             {/* Main Content */}
             <div className="min-h-screen lg:pl-72">
                 <Header
-                    setView={setView}
+                    setView={navigateView}
                     setMobileOpen={setMobileOpen}
                     query={query}
                     setQuery={setQuery}

@@ -5,6 +5,7 @@ import {MapPin, X, Sparkles, Users, CalendarDays, RefreshCw} from "lucide-react"
 
 import SectionTitle from "./SectionTitle";
 import Badge from "./Badge";
+import BackButton from "../../common/BackButton";
 
 const API = `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/volunteer`;
 
@@ -24,7 +25,7 @@ const statusTone = {
     completed: "green",
 };
 
-export default function VolunteerView() {
+export default function VolunteerView({onBack}) {
     const navigate = useNavigate();
 
     const [tasks, setTasks] = useState([]);
@@ -130,6 +131,9 @@ export default function VolunteerView() {
 
     return (
         <div className="p-5 md:p-8">
+            <div className="mb-4">
+                <BackButton onClick={onBack} to="/user-home-page" />
+            </div>
             <SectionTitle
                 title="Become a Volunteer"
                 subtitle="Explore cleanup opportunities and contribute towards a cleaner environment."
