@@ -9,6 +9,7 @@ const sendEmail = require("../utils/sendEmail");
 const reportSubmittedTemplate = require("../templates/reportSubmittedReportTemplate");
 const newReportAdminTemplate = require("../templates/newReportAdminTemplate");
 const {createNotification, notifyUsersByRole} = require("../services/notificationService");
+const {cleanupTempFiles} = require("../utils/cleanupFiles");
 const analyzeReport = async (req, res) => {
     try {
         const {description} = req.body;
@@ -87,8 +88,7 @@ const createReport = async (req, res) => {
         // const result = await analyzeImage(image);
 
         const uploadedImage = await cloudinary.uploader.upload(image.path);
-        console.log("before result");
-        // console.log(result);
+        cleanupTempFiles(req);
         const report = await Report.create({
             userId: req.user.id,
             description: description,

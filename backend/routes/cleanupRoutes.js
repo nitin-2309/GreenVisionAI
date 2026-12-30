@@ -21,7 +21,7 @@ const {
     getGovernmentStats,
 } = require("../controllers/cleanupController");
 const {verifyToken} = require("../middleware/authMiddleware");
-router.patch("/reports/:id/status", verifyToken, updateReportStatus);
+router.patch("/reports/:id/status", verifyToken, authorizeRoles("government"), updateReportStatus);
 router.post("/create-cleanup-task", verifyToken, authorizeRoles("government"), createCleanupTask);
 router.get(
     "/clean-up-tasks",
@@ -35,8 +35,8 @@ router.get(
 
     getCleanupTaskById
 );
-router.patch("/update-cleanup-task/:id", verifyToken, authorizeRoles("citizen"), updateCleanupTask);
-router.delete("/delete-cleanup-task/:id", verifyToken, authorizeRoles("citizen"), deleteCleanupTask);
+router.patch("/update-cleanup-task/:id", verifyToken, authorizeRoles("government"), updateCleanupTask);
+router.delete("/delete-cleanup-task/:id", verifyToken, authorizeRoles("government"), deleteCleanupTask);
 router.patch("/:id/accept", verifyToken, authorizeRoles("citizen"), acceptCleanupTask);
 router.patch("/:id/start", verifyToken, authorizeRoles("citizen"), startCleanupTask);
 router.patch(

@@ -14,7 +14,7 @@ const {
 const {verifyToken} = require("../middleware/authMiddleware.js");
 const upload = require("../middleware/multer.js");
 
-router.post("/analyze", upload.fields([{name: "image", maxCount: 1}]), analyzeReport);
+router.post("/analyze", verifyToken, upload.fields([{name: "image", maxCount: 1}]), analyzeReport);
 router.post(
     "/create-report",
     verifyToken,
@@ -29,7 +29,7 @@ router.post(
 router.get(
     "/get-reports",
     verifyToken,
-
+    authorizeRoles("government"),
     getAllReports
 );
 
@@ -46,5 +46,5 @@ router.patch(
     updateReport
 );
 router.delete("/delete-report/:id", verifyToken, authorizeRoles("citizen"), deleteReport);
-router.post("/:id/escalate-email", sendEscalationReport);
+router.post("/:id/escalate-email", verifyToken, authorizeRoles("government"), sendEscalationReport);
 module.exports = router;

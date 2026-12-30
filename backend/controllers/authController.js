@@ -6,18 +6,32 @@ const bcrypt = require("bcrypt");
 const otpTemplate = require("../templates/otpTemplate");
 const sendEmail = require("../utils/sendEmail.js");
 const cloudinary = require("../utils/cloudinary.js");
+const {cleanupTempFiles} = require("../utils/cleanupFiles.js");
 const {OAuth2Client} = require("google-auth-library");
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 const passwordChangedTemplate = require("../templates/passwordChangedTemplate");
 const dotenv = require("dotenv");
 require("dotenv").config();
+const sanitizeUser = (user) => {
+    if (!user) return null;
+    const obj = typeof user.toObject === "function" ? user.toObject() : {...user};
+    delete obj.password;
+    delete obj.confirmPassword;
+    delete obj.otp;
+    delete obj.otpExpiry;
+    delete obj.accessCode;
+    return obj;
+};
+
 const Signup = async (req, res) => {
     try {
-        console.log(req.body);
         const {email, phone, password, name, city, area, confirmPassword, createdAt, role, accessCode} = req.body;
-        console.log("========== SIGNUP DEBUG ==========");
-        console.log("Received role:", role);
-        console.log("Received body:", req.body);
+        if (!email || !password || !name) {
+            return res.status(400).json({success: false, message: "Name, email, and password are required"});
+        }
+        if (confirmPassword !== undefined && password !== confirmPassword) {
+            return res.status(400).json({success: false, message: "Passwords do not match"});
+        }
         const existingUser = await User.findOne({email});
         if (existingUser) {
             return res.status(400).json({success: false, message: "User already exists"});
@@ -43,6 +57,7 @@ const Signup = async (req, res) => {
         let profilePicture = null;
         if (req.file) {
             const result = await cloudinary.uploader.upload(req.file.path);
+            cleanupTempFiles(req);
             profilePicture = {
                 url: result.secure_url,
                 publicId: result.public_id,
@@ -63,10 +78,8 @@ const Signup = async (req, res) => {
             otpExpiry,
             isVerified: false,
             createdAt,
-            role,
             profilePicture: profilePicture,
         });
-        console.log("Role stored in MongoDB:", user.role);
 
         const {subject, html} = otpTemplate({
             name: user.name,
@@ -76,28 +89,29 @@ const Signup = async (req, res) => {
 
         await sendEmail(user.email, subject, html);
 
-        await sendEmail(user.email, "Verify Your Email", html);
-
         const token = createSecretToken(user._id, user.role);
 
-        console.log("Role stored in MongoDB:", user.role);
         return res.status(201).json({
-            message: "User signed in successfully",
+            message: "User signed up successfully",
             success: true,
-            user,
+            user: sanitizeUser(user),
             token,
         });
     } catch (err) {
-        message: err.message, console.log(err);
+        console.error("Signup error:", err);
+        return res.status(500).json({
+            success: false,
+            message: err.message || "Signup failed",
+        });
     }
 };
 const Login = async (req, res) => {
     try {
-        const {email, password, role} = req.body;
+        const {email, password} = req.body;
         if (!email || !password) {
-            return res.json({
+            return res.status(400).json({
                 success: false,
-                message: "Incomplete fields",
+                message: "Email and password are required",
             });
         }
 
@@ -109,32 +123,46 @@ const Login = async (req, res) => {
                 message: "User Not Found",
             });
         }
-        console.log(user.password);
-        console.log(password);
+        if (!user.password) {
+            return res.status(400).json({
+                success: false,
+                message: "Please sign in using Google or your original login method.",
+            });
+        }
         const auth = await bcrypt.compare(password, user.password);
-        console.log(auth);
         if (!auth) {
-            return res.json({
-                message: "incorrect password",
+            return res.status(401).json({
+                success: false,
+                message: "Incorrect password",
+            });
+        }
+        if (!user.isVerified) {
+            return res.status(403).json({
+                success: false,
+                message: "Please verify your email before logging in.",
+                needsVerification: true,
             });
         }
         const token = createSecretToken(user._id, user.role);
 
-        return res.status(201).json({
+        return res.status(200).json({
             message: "User LoggedIn Successfully",
             success: true,
-            user,
+            user: sanitizeUser(user),
             token,
         });
     } catch (err) {
-        console.log(err);
+        console.error("Login error:", err);
+        return res.status(500).json({
+            success: false,
+            message: "Login failed",
+        });
     }
 };
 
 const verifyEmail = async (req, res) => {
     try {
         const {email, otp} = req.body;
-        console.log(otp);
         const user = await User.findOne({email});
         if (!user) {
             return res.status(404).json({
@@ -143,7 +171,6 @@ const verifyEmail = async (req, res) => {
             });
         }
 
-        console.log(user.email);
         if (user.otp !== otp) {
             return res.status(400).json({
                 success: false,
@@ -161,14 +188,14 @@ const verifyEmail = async (req, res) => {
         user.otpExpiry = null;
         await user.save();
         return res.status(200).json({
-            user,
+            user: sanitizeUser(user),
             success: true,
             message: "Email verified Successfully",
         });
     } catch (error) {
-        console.log(error);
-        return res.status(403).json({
-            message: err.message,
+        console.error("Verify email error:", error);
+        return res.status(500).json({
+            message: error.message,
             success: false,
         });
     }
@@ -242,37 +269,38 @@ const verifyOtp = async (req, res) => {
         user.otp = null;
         user.otpExpiry = null;
         await user.save();
-        return res.status(201).json({
-            user,
+        return res.status(200).json({
+            user: sanitizeUser(user),
             message: "Otp has been verified",
             success: true,
         });
     } catch (error) {
-        console.log(error);
-        R;
-        message: err.message;
+        console.error("Verify OTP error:", error);
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
     }
 };
 const changePassword = async (req, res) => {
     try {
         const {email, password} = req.body;
         const user = await User.findOne({email});
-        console.log(user.resetVerified);
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
         if (!user.resetVerified) {
-            return res.status(402).json({
+            return res.status(403).json({
                 success: false,
                 message: "Not Verified",
             });
         }
-        await User.updateOne(
-            {email},
-            {
-                $set: {
-                    password: password,
-                    resetVerified: false,
-                },
-            }
-        );
+        user.password = password;
+        user.resetVerified = false;
+        await user.save();
 
         const {subject, html} = passwordChangedTemplate({
             name: user.name,
@@ -287,11 +315,9 @@ const changePassword = async (req, res) => {
             success: true,
             message: "Your Password has been updated successfully.",
         });
-        user.resetVerified = false;
-        await user.save();
     } catch (error) {
-        console.log(error.message);
-        res.status(400).json({
+        console.error("Change password error:", error.message);
+        return res.status(400).json({
             success: false,
             message: error.message,
         });
@@ -673,6 +699,7 @@ const updateProfilePicture = async (req, res) => {
             folder: "greenvision/profile-pictures",
             resource_type: "image",
         });
+        cleanupTempFiles(req);
 
         uploadedImage = result;
 

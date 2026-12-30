@@ -9,6 +9,37 @@ const connectDb = require("./config/db.js");
 dotenv.config();
 
 const app = express();
+app.disable("x-powered-by");
+
+// Basic security headers
+app.use((req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    next();
+});
+
+// Lightweight in-memory rate limiter for auth routes
+const authRateWindowMs = 15 * 60 * 1000;
+const authRateMax = 30;
+const authHits = new Map();
+const authRateLimiter = (req, res, next) => {
+    const key = req.ip || req.socket?.remoteAddress || "unknown";
+    const now = Date.now();
+    const record = authHits.get(key);
+    if (!record || now > record.resetAt) {
+        authHits.set(key, {count: 1, resetAt: now + authRateWindowMs});
+        return next();
+    }
+    if (record.count >= authRateMax) {
+        return res.status(429).json({
+            success: false,
+            message: "Too many authentication attempts. Please try again later.",
+        });
+    }
+    record.count += 1;
+    return next();
+};
 
 // Middleware
 app.use(express.json());
@@ -59,6 +90,9 @@ app.get("/health", (req, res) => {
     res.status(200).json({status: "ok"});
 });
 
+// Rate-limit sensitive auth endpoints
+app.use(["/login", "/signup", "/reset-password", "/verifyOtp", "/send-mobile-otp", "/verify-mobile-otp"], authRateLimiter);
+
 // Register routes
 app.use("/", authRoutes);
 app.use("/government", governmentRoutes);
@@ -68,6 +102,15 @@ app.use("/volunteer", cleanupRoutes);
 app.use("/volunteerProfile", volunteerRoutes);
 app.use("/rewards", rewardRoutes);
 app.use("/notifications", notificationRoutes);
+
+// Global error handler
+app.use((err, req, res, next) => {
+    console.error("Unhandled server error:", err.message);
+    return res.status(err.statusCode || 500).json({
+        success: false,
+        message: err.message || "Internal server error",
+    });
+});
 
 // Start application
 const startServer = async () => {

@@ -41,7 +41,7 @@ const createCleanupTask = async (req, res) => {
     try {
         const {report, reward, guideline, deadline} = req.body;
         if (!report || reward === undefined || !guideline || !deadline) {
-            return res.json(400).json({
+            return res.status(400).json({
                 success: false,
                 message: "Report , reward , guideline and deadline not provided",
             });
@@ -114,7 +114,7 @@ const createCleanupTask = async (req, res) => {
         });
     } catch (error) {
         console.log(error);
-        return res.json(500).json({
+        return res.status(500).json({
             success: false,
             message: error.message,
         });

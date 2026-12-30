@@ -2,10 +2,10 @@
 // import upload from "../middlewares/multer.js";
 const express = require("express");
 const upload = require("../middleware/multer.js");
+const {verifyToken} = require("../middleware/authMiddleware.js");
 const {
   analyzeImageController,
 } = require("../controllers/visionController.js");
-// import { analyzeImageController } from "../contollers/visionController.js";
 const router = express.Router();
-router.post("/analyze", upload.single("image"), analyzeImageController);
+router.post("/analyze", verifyToken, upload.single("image"), analyzeImageController);
 module.exports = router;
